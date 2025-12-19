@@ -1,0 +1,108 @@
+{% extends 'article/base.html' %}
+{% load blog_tags %}
+
+{% block header %}
+{% endblock %}
+
+{% block title %}
+    用户论坛 | {{ article.title }}
+{% endblock %}
+
+{% block content %}
+
+    <div id="primary" class="site-content">
+        <div id="content" role="main">
+
+            {% load_article_detail article False requset.user %}
+
+            {# 上下页文章跳转 #}
+            {% if article.type == 'a' %}
+
+                <nav class="pt-6 border-t border-gray-100">
+
+                    <div class="relative flex py-5 items-center">
+                        <div class="flex-grow border-t border-gray-200"></div>
+                        <span class="flex-shrink-0 mx-4 text-gray-400 text-xs uppercase tracking-widest font-semibold">阅读更多</span>
+                        <div class="flex-grow border-t border-gray-200"></div>
+
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                        {% if next_article %}
+                            <a href="{{ next_article.get_absolute_url }}"
+                               class="group relative flex items-center p-3 rounded-md bg-gray-50 hover:bg-white border border-transparent hover:border-gray-200 hover:shadow-md transition-all duration-300 overflow-hidden">
+
+                                <div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300"></div>
+
+                                <div class="flex-shrink-0 mr-3 text-gray-400 group-hover:text-blue-500 transition-colors">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                              d="M15 19l-7-7 7-7"></path>
+                                    </svg>
+                                </div>
+
+                                <div class="flex-grow min-w-0">
+                                    <div class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Previous</div>
+                                    <div class="text-sm font-medium text-gray-700 group-hover:text-blue-600 truncate transition-colors">
+                                        {{ next_article.title }}
+                                    </div>
+                                </div>
+                            </a>
+                        {% else %}
+                            <div></div>
+                        {% endif %}
+
+                        {% if prev_article %}
+                            <a href="{{ prev_article.get_absolute_url }}"
+                               class="group relative flex items-center justify-end p-3 rounded-md bg-gray-50 hover:bg-white border border-transparent hover:border-gray-200 hover:shadow-md transition-all duration-300 overflow-hidden text-right">
+
+                                <div class="absolute right-0 top-0 bottom-0 w-1 bg-blue-500 transform translate-x-full group-hover:translate-x-0 transition-transform duration-300"></div>
+
+                                <div class="flex-grow min-w-0">
+                                    <div class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Next</div>
+                                    <div class="text-sm font-medium text-gray-700 group-hover:text-blue-600 truncate transition-colors">
+                                        {{ prev_article.title }}
+                                    </div>
+                                </div>
+
+                                <div class="flex-shrink-0 ml-3 text-gray-400 group-hover:text-blue-500 transition-colors">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                              d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </div>
+                            </a>
+                        {% else %}
+                            <div></div>
+                        {% endif %}
+
+                    </div>
+                </nav>
+
+            {% endif %}
+
+        </div><!-- #content -->
+
+        {# 评论 #}
+        {% if article.comment_status == "o" and OPEN_SITE_COMMENT %}
+
+            {% include 'comments/tags/comment_list.html' %}
+
+            {% if user.is_authenticated %}
+                {% include 'comments/tags/post_comment.html' %}
+            {% else %}
+                <div class="comments-area">
+                    <h3 class="comment-meta">您还没有登录，请您<a
+                            href="{% url "account:login" %}?next={{ request.get_full_path }}" rel="nofollow">登录</a>后发表评论。
+                    </h3>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div><!-- #primary -->
+
+{% endblock %}
+
+{% block sidebar %}
+    {% load_sidebar request.user "p" %}
+{% endblock %}

@@ -1,0 +1,36 @@
+<nav id="site-navigation" class="main-navigation-modern" role="navigation">
+    <div class="nav-container">
+        <ul class="nav-menu">
+
+            <li class="nav-item {% if request.path == '/article/' %}active{% endif %}">
+                <a href="/article" class="nav-link">论坛首页</a>
+            </li>
+
+            {% load blog_tags %}
+
+            {% query nav_category_list parent_category=None as root_categorys %}
+            {% for node in root_categorys %}
+                {# 假设 nav_node.html 渲染的是 <li class="nav-item">...</li> 结构 #}
+                {% include 'article/nav_node.html' %}
+            {% endfor %}
+
+            {% if nav_pages %}
+                {% for node in nav_pages %}
+                    <li class="nav-item menu-item-page">
+                        <a href="{{ node.get_absolute_url }}" class="nav-link">{{ node.title }}</a>
+                    </li>
+                {% endfor %}
+            {% endif %}
+
+            <li class="nav-item {% if request.path == '/article/archives/' %}active{% endif %}">
+                <a href="{% url "article:archives" %}" class="nav-link">归档</a>
+            </li>
+
+        </ul>
+
+        <div class="mobile-menu-toggle">
+            <span></span><span></span><span></span>
+        </div>
+
+    </div>
+</nav>

@@ -1,0 +1,50 @@
+
+        /* 动态渐变背景 */
+        body {
+            background: linear-gradient(-45deg, #f0f9ff, #e0f2fe, #fdf2f8, #f0fdfa);
+            background-size: 400% 400%;
+            animation: gradient-xy 15s ease infinite;
+        }
+
+        /* 玻璃拟态卡片 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* 输入框动效 */
+        .input-group {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .input-group:focus-within {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px -2px rgba(14, 165, 233, 0.15); /* brand-500 shadow */
+            border-color: #0ea5e9;
+        }
+        .input-group:focus-within i {
+            color: #0ea5e9;
+            transform: scale(1.1);
+        }
+
+        /* 消息提示 */
+        .floating-message-container .alert {
+            padding: 0.875rem 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            animation: fadeInUp 0.4s ease-out;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .floating-message-container .alert-danger {
+            background: #fff1f2;
+            color: #e11d48;
+            border: 1px solid #fecdd3;
+        }
+        .floating-message-container .alert-success {
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }

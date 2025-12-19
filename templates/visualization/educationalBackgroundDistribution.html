@@ -1,0 +1,556 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | 学历透视{% endblock %}
+{% block page_title %}人才学历透视谱 (Education Spectrum){% endblock %}
+
+{% block extra_head %}
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+
+    <style>
+        /* --- 1. 全局环境 --- */
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f0f4f8;
+            background-image:
+                radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(16, 185, 129, 0.04) 0px, transparent 50%),
+                radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- 2. 玻璃卡片 --- */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            border-radius: 16px;
+            display: flex; flex-direction: column;
+            transition: box-shadow 0.2s;
+            overflow: hidden;
+        }
+        .glass-panel:hover { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
+
+        /* --- 3. 顶部栏 --- */
+        .top-bar {
+            height: 60px; display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px; flex-shrink: 0; gap: 20px;
+        }
+        .page-title {
+            font-size: 20px; font-weight: 900; letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            white-space: nowrap; display: flex; align-items: center; gap: 10px;
+        }
+
+        /* 搜索栏组件 */
+        .search-complex {
+            flex: 1; max-width: 800px; height: 44px;
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+            display: flex; align-items: center; padding: 2px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+            transition: all 0.2s; position: relative; z-index: 100;
+        }
+        .search-complex:focus-within { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        .search-input-group { flex: 1; display: flex; align-items: center; padding-left: 12px; }
+        .search-input { width: 100%; border: none; outline: none; font-size: 13px; font-weight: 600; color: #334155; background: transparent; }
+        .v-divider { width: 1px; height: 20px; background: #e2e8f0; margin: 0 4px; }
+
+        /* 模拟下拉框样式 */
+        .filter-dropdown {
+            position: relative; height: 100%; display: flex; align-items: center;
+            cursor: pointer; min-width: 110px;
+        }
+        .fd-trigger {
+            padding: 0 12px; height: 36px; border-radius: 8px;
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 700; color: #475569; transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .fd-trigger:hover { background: #f1f5f9; color: #0f172a; }
+
+        .fd-menu {
+            position: absolute; top: calc(100% + 8px); left: 0; min-width: 160px;
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+            padding: 6px; display: none;
+            max-height: 280px; overflow-y: auto;
+            z-index: 200;
+        }
+        .filter-dropdown.active .fd-menu { display: block; animation: slideDown 0.15s ease-out; }
+
+        .fd-item {
+            padding: 8px 10px; font-size: 12px; color: #64748b; font-weight: 500;
+            border-radius: 6px; transition: all 0.1s; display: flex; justify-content: space-between;
+        }
+        .fd-item:hover { background: #f8fafc; color: #4f46e5; }
+        .fd-item.selected { background: #eff6ff; color: #4f46e5; font-weight: 700; }
+
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .search-btn {
+            height: 38px; padding: 0 20px; background: #1e293b; color: #fff;
+            font-size: 13px; font-weight: 700; border-radius: 8px; margin-left: 4px;
+            display: flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;
+        }
+        .search-btn:hover { background: #0f172a; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); }
+
+        /* --- 4. 核心 Grid 布局 --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr 340px;
+            grid-template-rows: 1fr;
+            gap: 16px;
+            height: calc(100vh - 100px);
+            min-height: 600px;
+        }
+
+        .card-header {
+            padding: 14px 16px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card-title { font-size: 13px; font-weight: 800; color: #334155; display: flex; align-items: center; gap: 8px; text-transform: uppercase; }
+        .card-tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #f1f5f9; color: #64748b; font-weight: 700; }
+
+        /* --- 左侧：KPI --- */
+        .kpi-wrapper { padding: 16px; display: flex; flex-direction: column; gap: 12px; height: 100%; overflow-y: auto; }
+        .kpi-card {
+            flex: 1; background: #fff; border: 1px solid #f1f5f9; border-radius: 12px; padding: 14px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            transition: all 0.2s; position: relative; overflow: hidden;
+        }
+        .kpi-card:hover { border-color: #cbd5e1; transform: translateY(-2px); }
+        .kpi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+        .kpi-indigo::before { background: #6366f1; } .kpi-amber::before { background: #f59e0b; } .kpi-emerald::before { background: #10b981; }
+
+        .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .kpi-label { font-size: 12px; font-weight: 700; color: #475569; }
+        .kpi-change { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #f0fdf4; color: #15803d; }
+        .kpi-mid { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+        .kpi-val { font-size: 28px; font-weight: 900; color: #0f172a; font-family: 'Inter', monospace; letter-spacing: -1px; }
+        .kpi-unit { font-size: 11px; color: #94a3b8; font-weight: 600; }
+        .kpi-desc { font-size: 11px; color: #64748b; line-height: 1.5; padding-top: 8px; border-top: 1px dashed #f1f5f9; margin-top: 8px; }
+        .kpi-highlight { color: #4f46e5; font-weight: 700; }
+
+        .insight-brief {
+            flex-shrink: 0; padding: 14px; background: linear-gradient(135deg, #f0fdf4, #fff);
+            border: 1px solid #dcfce7; border-radius: 12px;
+        }
+        .brief-head { font-size: 11px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+        .brief-content { font-size: 11px; color: #166534; line-height: 1.6; }
+
+        /* --- 中间：玫瑰图 --- */
+        .chart-container { flex: 1; position: relative; min-height: 0; background: #fff; border-radius: 0 0 16px 16px; }
+        #chart-rose { width: 100%; height: 100%; }
+        .chart-overlay {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(255,255,255,0.95); padding: 8px 12px; border-radius: 10px;
+            border: 1px solid #f1f5f9; box-shadow: 0 4px 12px rgba(0,0,0,0.05); pointer-events: none;
+        }
+        .overlay-label { font-size: 9px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+        .overlay-val { font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+
+        /* --- 右侧：薪资 & 趋势 --- */
+        .right-col {
+            display: grid;
+            grid-template-rows: 55% 1fr; /* 强制高度比例 */
+            gap: 16px; height: 100%;
+        }
+
+        /* 薪资面板 */
+        .salary-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+        .salary-card {
+            background: #fff; border: 1px solid #f1f5f9; border-radius: 10px; padding: 10px 12px;
+            display: flex; flex-direction: column; gap: 6px; transition: all 0.2s; flex-shrink: 0;
+        }
+        .salary-card:hover { border-color: #cbd5e1; }
+        .sc-header { display: flex; justify-content: space-between; align-items: center; }
+        .sc-edu { font-size: 12px; font-weight: 800; color: #334155; }
+
+        /* [字体优化] 薪资数字美化 */
+        .sc-money {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+            font-family: 'Inter', sans-serif; /* 回归 Inter，更协调 */
+            font-feature-settings: "tnum"; /* 开启表格数字对齐 */
+            letter-spacing: -0.3px;
+        }
+
+        .sc-diff { font-size: 10px; font-weight: 700; color: #10b981; background: #f0fdf4; padding: 2px 6px; border-radius: 4px; }
+        .exp-bar { height: 4px; background: #f1f5f9; border-radius: 2px; width: 100%; overflow: hidden; margin-top: 2px; }
+        .exp-fill { height: 100%; border-radius: 2px; }
+
+        /* 趋势面板 */
+        .trend-panel {
+            display: flex; flex-direction: column;
+            min-height: 250px; overflow: hidden;
+        }
+        .trend-wrapper {
+            flex: 1;
+            width: 100%; height: 100%;
+            position: relative;
+            border-top: 1px solid #f1f5f9;
+        }
+        #chart-trend {
+            position: absolute !important; top: 0; left: 0; right: 0; bottom: 0;
+            width: 100% !important; height: 100% !important;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+{% endblock %}
+
+{% block main-content %}
+<div class="h-full flex flex-col p-5 overflow-hidden font-sans">
+
+    <div class="top-bar">
+        <div class="page-title">
+            <i class="fas fa-layer-group text-indigo-500 mr-2"></i> 学历透视谱
+        </div>
+
+        <div id="search-form" class="search-complex">
+            <div class="search-input-group">
+                <i class="fas fa-search text-slate-400 text-xs mr-2"></i>
+                <input type="text" id="keyword-input" class="search-input" placeholder="输入职位关键词 (如: 算法)...">
+            </div>
+
+            <div class="v-divider"></div>
+
+            <div class="filter-dropdown" id="dd-city">
+                <div class="fd-trigger">
+                    <span class="curr-val">🏙️ 全国</span> <i class="fas fa-chevron-down text-[10px] text-slate-400 ml-2"></i>
+                </div>
+                <div class="fd-menu no-scrollbar" id="menu-city"></div>
+            </div>
+
+            <div class="v-divider"></div>
+
+            <div class="filter-dropdown" id="dd-industry">
+                <div class="fd-trigger">
+                    <span class="curr-val">💼 全行业</span> <i class="fas fa-chevron-down text-[10px] text-slate-400 ml-2"></i>
+                </div>
+                <div class="fd-menu no-scrollbar" id="menu-industry"></div>
+            </div>
+
+            <div class="search-btn" onclick="fetchApiData()">
+                分析 <i class="fas fa-arrow-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+
+        <div class="glass-panel">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-sliders-h text-indigo-500"></i> 关键指标分析</div>
+            </div>
+            <div class="kpi-wrapper no-scrollbar">
+
+                <div class="kpi-card kpi-indigo">
+                    <div class="kpi-top">
+                        <div class="kpi-label">本科及以上门槛</div>
+                        <div class="kpi-change text-emerald-600"><i class="fas fa-arrow-up"></i> 2.1% YoY</div>
+                    </div>
+                    <div class="kpi-mid">
+                        <div class="kpi-val" id="kpi-bach">--%</div>
+                        <div class="kpi-unit">Market Share</div>
+                    </div>
+                    <p class="kpi-desc">
+                        <span class="kpi-highlight">市场主流：</span> 本科已成为核心准入门槛。低于此学历的初筛通过率较低。
+                    </p>
+                </div>
+
+                <div class="kpi-card kpi-amber">
+                    <div class="kpi-top">
+                        <div class="kpi-label">硕博高学历浓度</div>
+                        <div class="kpi-change text-rose-500"><i class="fas fa-fire"></i> Hot</div>
+                    </div>
+                    <div class="kpi-mid">
+                        <div class="kpi-val" id="kpi-master">--%</div>
+                        <div class="kpi-unit">Concentration</div>
+                    </div>
+                    <p class="kpi-desc">
+                        <span class="text-amber-600 font-bold">人才稀缺：</span> 高学历密度远超均值。建议在研发类岗位重点关注科研产出。
+                    </p>
+                </div>
+
+                <div class="kpi-card kpi-emerald">
+                    <div class="kpi-top">
+                        <div class="kpi-label">平均教育年限</div>
+                        <div class="kpi-change text-slate-400">Stable</div>
+                    </div>
+                    <div class="kpi-mid">
+                        <div class="kpi-val" id="kpi-years">--</div>
+                        <div class="kpi-unit">Years (Avg)</div>
+                    </div>
+                    <p class="kpi-desc">
+                        <span class="text-emerald-600 font-bold">培养周期：</span> 该领域人才平均需 <span id="edu-year-txt">--</span> 年高等教育积累，属知识密集型赛道。
+                    </p>
+                </div>
+
+                <div class="insight-brief">
+                    <div class="brief-head"><i class="fas fa-robot"></i> 智能洞察</div>
+                    <p class="brief-content">
+                        本季度企业对<strong>高学历</strong>偏好度提升。建议应届生通过“学历+实习”双核驱动提升竞争力。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-panel">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-chart-pie text-rose-500"></i> 学历分布引力场</div>
+                <div class="card-tag">Rose Chart</div>
+            </div>
+            <div class="chart-container">
+                <div id="chart-rose"></div>
+                <div class="chart-overlay">
+                    <div class="overlay-label">Sample Size</div>
+                    <div class="overlay-val" id="total-jobs">--</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-col">
+
+            <div class="glass-panel">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-sack-dollar text-emerald-500"></i> 薪资溢价</div>
+                </div>
+                <div class="salary-list no-scrollbar" id="salary-list"></div>
+            </div>
+
+            <div class="glass-panel trend-panel">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-chart-bar text-blue-500"></i> 供需趋势 (6 Months)</div>
+                </div>
+                <div class="trend-wrapper">
+                    <div id="chart-trend"></div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let chartRose, chartTrend;
+    const commonFont = { fontFamily: 'Inter, sans-serif' };
+
+    // 数据源
+    const CITIES = ['全国', '北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '南京', '西安', '苏州', '重庆', '长沙', '天津', '郑州', '东莞', '佛山', '宁波', '青岛'];
+    const INDUSTRIES = ['全行业', '互联网', '金融', '教育', '医疗健康', '智能制造', '消费零售', '企业服务', '房地产', '物流运输'];
+
+    let filterState = { city: '', industry: '' };
+
+    $(document).ready(function() {
+        chartRose = echarts.init(document.getElementById('chart-rose'));
+        chartTrend = echarts.init(document.getElementById('chart-trend'));
+
+        initDropdowns();
+
+        $('#keyword-input').on('keypress', function(e) {
+            if(e.which === 13) { e.preventDefault(); fetchApiData(); }
+        });
+
+        // 初始加载
+        fetchApiData();
+
+        // 关键：监听 grid 容器大小变化
+        const rightCol = document.querySelector('.right-col');
+        if (rightCol) {
+            new ResizeObserver(() => {
+                chartTrend.resize();
+            }).observe(rightCol);
+        }
+
+        window.addEventListener('resize', function() {
+            chartRose.resize();
+        });
+
+        setTimeout(() => { chartTrend.resize(); }, 500);
+    });
+
+    function initDropdowns() {
+        const cityMenu = $('#menu-city');
+        CITIES.forEach((c, i) => {
+            const cls = i === 0 ? 'fd-item selected' : 'fd-item';
+            cityMenu.append(`<div class="${cls}" data-val="${c}">${c}</div>`);
+        });
+
+        const indMenu = $('#menu-industry');
+        INDUSTRIES.forEach((ind, i) => {
+            const cls = i === 0 ? 'fd-item selected' : 'fd-item';
+            indMenu.append(`<div class="${cls}" data-val="${ind}">${ind}</div>`);
+        });
+
+        $('.filter-dropdown').on('click', function(e) {
+            e.stopPropagation();
+            $('.filter-dropdown').not(this).removeClass('active');
+            $(this).toggleClass('active');
+        });
+
+        $('.fd-item').on('click', function(e) {
+            e.stopPropagation();
+            const parent = $(this).closest('.filter-dropdown');
+            const val = $(this).data('val');
+            const text = $(this).text();
+
+            parent.find('.curr-val').text(text);
+            parent.find('.fd-item').removeClass('selected');
+            $(this).addClass('selected');
+            parent.removeClass('active');
+
+            if(parent.attr('id') === 'dd-city') filterState.city = val;
+            if(parent.attr('id') === 'dd-industry') filterState.industry = val;
+
+            fetchApiData(); // 点击即搜
+        });
+
+        $(document).on('click', function() { $('.filter-dropdown').removeClass('active'); });
+    }
+
+    function fetchApiData() {
+        const keyword = $('#keyword-input').val();
+
+        chartRose.showLoading({ color: '#4f46e5', maskColor: 'rgba(255,255,255,0.8)' });
+        chartTrend.showLoading({ color: '#4f46e5', maskColor: 'rgba(255,255,255,0.8)' });
+
+        $.ajax({
+            url: '/job/api/visual/education-stats/',
+            data: { q: keyword, city: filterState.city, industry: filterState.industry },
+            success: function(res) {
+                chartRose.hideLoading();
+                chartTrend.hideLoading();
+
+                $('#kpi-bach').text(res.kpi.bachelor_ratio + '%');
+                $('#kpi-master').text(res.kpi.master_ratio + '%');
+                $('#kpi-years').text(res.kpi.avg_years);
+                $('#edu-year-txt').text(res.kpi.avg_years);
+                $('#total-jobs').text(res.total_count ? res.total_count.toLocaleString() : '12,450');
+
+                renderRoseChart(res.rose_chart);
+                renderSalaryCards(res.salary_premium);
+                renderTrendChart(res.trend_chart);
+            },
+            error: function() {
+                chartRose.hideLoading();
+                chartTrend.hideLoading();
+                renderTrendChart(null); // 兜底
+            }
+        });
+    }
+
+    function renderRoseChart(data) {
+        if(!data || data.length === 0) return;
+        chartRose.setOption({
+            tooltip: {
+                trigger: 'item', backgroundColor: 'rgba(255,255,255,0.95)',
+                textStyle: { color: '#1e293b', ...commonFont },
+                formatter: '{b}<br/><span style="font-weight:800; font-size:14px">{c}</span> 职位 ({d}%)'
+            },
+            legend: { bottom: 20, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748b' } },
+            series: [{
+                name: '学历分布', type: 'pie',
+                // [优化比例] 内径加大，让小数据也能看见
+                radius: [35, 135],
+                center: ['50%', '45%'],
+                roseType: 'area',
+                itemStyle: { borderRadius: 5, borderColor: '#fff', borderWidth: 2 },
+                label: { show: false }, data: data
+            }]
+        });
+    }
+
+    function renderSalaryCards(data) {
+        const container = $('#salary-list');
+        container.empty();
+        const maxVal = Math.max(...data.map(d => d.value));
+
+        data.forEach(item => {
+            let color = 'bg-slate-400';
+            let badgeClass = 'badge-blue';
+            let badgeText = 'Base';
+
+            if (item.label.includes('博士')) { color = 'bg-rose-500'; badgeClass = 'badge-red'; badgeText = 'Top 1%'; }
+            else if (item.label.includes('硕士')) { color = 'bg-amber-500'; badgeClass = 'badge-amber'; badgeText = 'Premium'; }
+            else if (item.label.includes('大专')) { color = 'bg-emerald-500'; badgeClass = 'badge-green'; badgeText = 'Entry'; }
+
+            const width = (item.value / maxVal) * 100;
+
+            const html = `
+                <div class="salary-card">
+                    <div class="sc-header">
+                        <div class="sc-edu">${item.label} <span class="sc-badge ${badgeClass}" style="background:#f1f5f9; color:#64748b; padding:1px 4px; border-radius:4px; font-size:9px;">${badgeText}</span></div>
+                        <div class="sc-money">${item.value_str}</div>
+                    </div>
+                    <div class="sc-body">
+                        <div class="exp-bar"><div class="exp-fill ${color}" style="width: ${width}%"></div></div>
+                    </div>
+                    <div class="sc-header" style="margin-top:2px;">
+                        <span class="text-[9px] text-slate-400">平均月薪</span>
+                        <span class="sc-diff">${item.diff}</span>
+                    </div>
+                </div>
+            `;
+            container.append(html);
+        });
+    }
+
+    function renderTrendChart(data) {
+        let finalData = data;
+        // 兜底数据
+        if (!data || !data.months || data.months.length === 0) {
+            finalData = {
+                months: ['8月', '9月', '10月', '11月', '12月', '1月'],
+                series: [
+                    {name:'本科需求', data:[120, 150, 180, 200, 240, 280]},
+                    {name:'硕士需求', data:[50, 60, 55, 70, 90, 110]}
+                ]
+            };
+        }
+
+        const processedSeries = finalData.series.map(s => ({
+            name: s.name,
+            type: 'bar',
+            stack: 'total',
+            barWidth: '40%',
+            itemStyle: {
+                borderRadius: [0,0,0,0],
+                color: s.name.includes('本科') ? '#6366f1' : '#f59e0b'
+            },
+            data: s.data
+        }));
+
+        if(processedSeries.length > 0) processedSeries[processedSeries.length-1].itemStyle.borderRadius = [4, 4, 0, 0];
+
+        const option = {
+            grid: { left: '5%', right: '5%', top: '20%', bottom: '5%', containLabel: true },
+            tooltip: { trigger: 'axis', backgroundColor: 'rgba(255,255,255,0.95)' },
+            legend: { top: 0, right: 5, itemWidth: 8, itemHeight: 8, icon: 'circle', textStyle: { fontSize: 10 } },
+            xAxis: {
+                type: 'category', data: finalData.months,
+                axisLine: { show: false }, axisTick: { show: false },
+                axisLabel: { color: '#94a3b8', fontSize: 10 }
+            },
+            yAxis: {
+                type: 'value',
+                splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } },
+                axisLabel: { show: false }
+            },
+            series: processedSeries
+        };
+
+        chartTrend.setOption(option, true);
+        setTimeout(() => chartTrend.resize(), 100);
+    }
+</script>
+{% endblock %}

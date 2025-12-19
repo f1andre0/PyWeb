@@ -1,0 +1,195 @@
+{% load blog_tags %}
+
+<div id="secondary" class="widget-area" role="complementary">
+
+    <aside id="search-2" class="widget widget_search">
+
+    <form role="search" method="get" id="searchform" class="search-form-modern" action="/esearch/" style="position: relative;">
+
+        <div class="search-input-group">
+            <label class="screen-reader-text" for="q"></label>
+
+            <input type="text" placeholder="搜索文章..." name="q" id="sidebar-search-input" class="search-field" autocomplete="off"/>
+
+            <button type="submit" id="searchsubmit" class="search-submit" aria-label="提交搜索">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+        </div>
+
+        <ul id="search-suggestions" class="suggestions-list" style="display: none;">
+            </ul>
+
+    </form>
+
+</aside>
+
+    {% if extra_sidebars %}
+        {% for sidebar in extra_sidebars %}
+            <aside class="widget widget_text widget_custom_html">
+                <h3 class="widget-title">{{ sidebar.name }}</h3>
+                <div class="textwidget custom-html-widget">
+                    {{ sidebar.content|sidebar_markdown|safe }}
+                </div>
+            </aside>
+        {% endfor %}
+    {% endif %}
+
+    {% if most_read_articles %}
+        <aside id="views-4" class="widget widget_views">
+            <h3 class="widget-title">热门阅读</h3>
+            <ul class="widget-list">
+                {% for a in most_read_articles %}
+                    <li>
+                        <a href="{{ a.get_absolute_url }}" title="{{ a.title }}">
+                            <span class="list-count">{{ forloop.counter }}</span>
+                            {{ a.title }}
+                        </a>
+                        <span class="post-views-count">{{ a.views }} 阅读</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
+
+    {% if sidebar_categorys %}
+        <aside id="su_siloed_terms-2" class="widget widget_su_siloed_terms">
+            <h3 class="widget-title">全部分类</h3>
+            <ul class="widget-list category-list">
+                {% for c in sidebar_categorys %}
+                    <li class="cat-item">
+                        <a href="{{ c.get_absolute_url }}">
+                            <svg class="widget-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                            <span class="cat-name">{{ c.name }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
+
+    {% if sidebar_comments and open_site_comment %}
+        <aside id="ds-recent-comments-4" class="widget widget_recent_comments">
+            <h3 class="widget-title">最新评论</h3>
+            <ul class="widget-list comment-list">
+                {% for c in sidebar_comments %}
+                    <li class="recentcomments">
+                        <div class="comment-avatar-placeholder">
+                            {{ c.author.username|slice:":1"|upper }}
+                        </div>
+                        <div class="comment-body">
+                            <span class="comment-author">{{ c.author.username }}</span>
+                            <span class="comment-meta">评: </span>
+                            <a href="{{ c.article.get_absolute_url }}#comment-{{ c.pk }}" class="comment-link">
+                                {{ c.article.title }}
+                            </a>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
+
+    {% if recent_articles %}
+        <aside id="recent-posts-2" class="widget widget_recent_entries">
+            <h3 class="widget-title">最近更新</h3>
+            <ul class="widget-list recent-list">
+                {% for a in recent_articles %}
+                    <li>
+                        <a href="{{ a.get_absolute_url }}" title="{{ a.title }}">
+                            <div class="link-row">
+                                <svg class="widget-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                <span class="link-text">{{ a.title }}</span>
+                            </div>
+                            <div class="meta-row">
+                                <time class="post-date-badge">{% datetimeformat a.pub_time %}</time>
+                            </div>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
+
+    {% if sidebar_links %}
+        <aside id="linkcat-0" class="widget widget_links">
+            <h3 class="widget-title">书签</h3>
+            <ul class="widget-list link-list">
+                {% for l in sidebar_links %}
+                    <li>
+                        <a href="{{ l.link }}" target="_blank" title="{{ l.name }}">
+                            <svg class="widget-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                            {{ l.name }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
+
+    {% if show_google_adsense %}
+        <aside id="text-2" class="widget widget_text widget_ads">
+            <div class="textwidget">
+                {{ google_adsense_codes|safe }}
+            </div>
+        </aside>
+    {% endif %}
+
+    {% if sidebar_tags %}
+        <aside id="tag_cloud-2" class="widget widget_tag_cloud">
+            <h3 class="widget-title">话题标签</h3>
+            <div class="tagcloud">
+                {% for tag,count,size in sidebar_tags %}
+                    {# 依然保留 size 变量，但我们会限制最小/最大字号 #}
+                    <a href="{{ tag.get_absolute_url }}"
+                       class="tag-link-item"
+                       style="font-size: {{ size }}pt;"
+                       title="{{ count }}个话题">
+                       {{ tag.name }}
+                    </a>
+                {% endfor %}
+            </div>
+        </aside>
+    {% endif %}
+
+ <aside id="meta-3" class="widget widget_meta">
+        <h3 class="widget-title">功能</h3>
+        <ul class="widget-list meta-list">
+
+            <li>
+                <a href="/admin/" rel="nofollow">
+                    <svg class="widget-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    站点管理
+                </a>
+            </li>
+
+            {% if user.is_authenticated %}
+                <li>
+                    <a href="{% url "account:logout" %}" rel="nofollow">
+                        <svg class="widget-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        退出登录
+                    </a>
+                </li>
+            {% else %}
+                <li>
+                    <a href="{% url "account:login" %}" rel="nofollow">
+                        <svg class="widget-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                        登录
+                    </a>
+                </li>
+            {% endif %}
+
+            {% if user.is_superuser %}
+                <li>
+                    <a href="{% url 'owntracks:show_dates' %}" target="_blank">
+                        <svg class="widget-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        Track Record
+                    </a>
+                </li>
+            {% endif %}
+
+        </ul>
+    </aside>
+
+    <div id="rocket" class="show" title="返回顶部"></div>
+
+</div>

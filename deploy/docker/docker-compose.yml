@@ -1,0 +1,48 @@
+version: '3.7'
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.18.0
+    container_name: es818
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms2g -Xmx2g     # 建议至少 2GB（IK 消耗大）
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - TZ=Asia/Shanghai              # 修正 ES 日志时间
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+      - es_plugins:/usr/share/elasticsearch/plugins
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+    networks:
+      - esnet
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.18.0
+    container_name: kibana818
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - I18N_LOCALE=zh-CN
+      - TZ=Asia/Shanghai
+      - XPACK_SECURITY_ENABLED=false
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=d1a2f3e4b5c6d7e8f9a0b1c2d3e4f5a6
+      - XPACK_REPORTING_ENCRYPTIONKEY=d1a2f3e4b5c6d7e8f9a0b1c2d3e4f5a6
+      - XPACK_SECURITY_ENCRYPTIONKEY=d1a2f3e4b5c6d7e8f9a0b1c2d3e4f5a6
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - esnet
+
+volumes:
+  es_data:
+  es_plugins:
+
+networks:
+  esnet:

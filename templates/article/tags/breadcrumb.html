@@ -1,0 +1,19 @@
+
+{#面包屑导航, 父类+自身标题#}
+<ul itemscope itemtype="https://schema.org/BreadcrumbList" class="breadcrumb">
+
+    {% for name,url in names %}
+        <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+            <a href="{{ url }}" itemprop="item" >
+                <span itemprop="name">{{ name }}</span></a>
+           <meta itemprop="position" content="{{ forloop.counter }}"> {# {{ forloop.counter }}：Django 循环变量，自动计数#}
+        </li>
+    {% endfor %}
+
+    <li class="active" itemprop="itemListElement" itemscope
+        itemtype="https://schema.org/ListItem">
+        <span itemprop="name">{{ title }}</span>
+        <meta itemprop="position" content="{{ count }}"/>
+    </li>
+
+</ul>

@@ -1,0 +1,145 @@
+{% extends 'article/base.html' %}
+{% load blog_tags %}
+{% load cache %}
+
+{% block title %}
+    用户论坛  | 文章归档
+{% endblock %}
+
+{% block header %}
+
+    <meta name="description" content="{{ SITE_SEO_DESCRIPTION }}"/>
+    <meta name="keywords" content="{{ SITE_KEYWORDS }}"/>
+    <meta property="og:type" content="blog"/>
+    <meta property="og:title" content="{{ SITE_NAME }}"/>
+    <meta property="og:description" content="{{ SITE_DESCRIPTION }}"/>
+    <meta property="og:url" content="{{ SITE_BASE_URL }}"/>
+    <meta property="og:site_name" content="{{ SITE_NAME }}"/>
+
+{% endblock %}
+
+
+{% block content %}
+<!--
+    注意：请确保您的 base.html 中已经引入了 Tailwind CSS 和 FontAwesome。
+    如果没有，请在 block content 顶部临时引入，参考登录页面的 head 部分。
+
+-->
+
+<!-- 页面独立背景装饰 (如果 base.html 没有全局背景，可以在这里添加) -->
+<div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+    <div class="absolute top-[-10%] right-[-10%] w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-float"></div>
+    <div class="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-float" style="animation-delay: 2s;"></div>
+</div>
+
+<div class="container mx-auto px-4 py-12 max-w-4xl relative">
+
+    <!-- 顶部标题区 -->
+    <header class="text-center mb-16 animate-fade-in-up">
+        <h1 class="text-4xl md:text-5xl font-bold text-slate-800 mb-4 tracking-tight">
+            <span class="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
+                时光轴
+            </span>
+        </h1>
+        <p class="text-slate-500 text-lg">记录思维的脚印，归档过往的篇章。</p>
+    </header>
+
+    <!-- 归档主内容 -->
+    <div class="relative">
+        <!-- 垂直时间轴线 -->
+        <div class="absolute left-4 md:left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-200 via-purple-200 to-transparent transform md:-translate-x-1/2"></div>
+
+        {% regroup article_list by pub_time.year as year_post_group %}
+
+        {% for year in year_post_group %}
+            <!-- 年份节点 -->
+            <div class="relative mb-12 animate-fade-in-up" style="animation-delay: {{ forloop.counter0|add:1 }}00ms;">
+                <div class="flex items-center justify-center mb-8">
+                    <div class="bg-white/80 backdrop-blur-md border border-white/50 shadow-lg px-6 py-2 rounded-full z-10">
+                        <h2 class="text-2xl font-bold text-slate-700 font-mono">{{ year.grouper }}</h2>
+                    </div>
+                </div>
+
+                {% regroup year.list by pub_time.month as month_post_group %}
+                {% for month in month_post_group %}
+
+                    <!-- 月份容器 -->
+                    <div class="mb-8 relative">
+                        <!-- 月份标签 (移动端左侧，桌面端交替或居中，这里简化为左侧对其时间轴) -->
+                        <div class="flex md:justify-center mb-6 pl-12 md:pl-0">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-600 border border-blue-100 shadow-sm z-10">
+                                <i class="far fa-calendar-alt mr-2"></i> {{ month.grouper }} 月
+                            </span>
+                        </div>
+
+                        <!-- 文章列表 -->
+                        <div class="space-y-6">
+                            {% for article in month.list %}
+                                <!-- 单篇文章卡片 -->
+                                <div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+
+                                    <!-- 时间轴上的点 -->
+                                    <div class="absolute left-4 md:left-1/2 w-4 h-4 bg-white border-4 border-blue-400 rounded-full transform -translate-x-1/2 z-10 group-hover:scale-125 group-hover:border-purple-500 transition-all duration-300"></div>
+
+                                    <!-- 卡片内容主体 -->
+                                    <div class="ml-12 md:ml-0 md:w-[45%] w-full">
+                                        <a href="{{ article.get_absolute_url }}" class="block p-5 bg-white/60 backdrop-blur-md border border-white/60 rounded-2xl shadow-sm hover:shadow-xl hover:bg-white/90 transition-all duration-300 transform hover:-translate-y-1 group-hover:border-blue-200">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                                    {{ article.pub_time|date:"Y-m-d" }}
+                                                </div>
+                                                <i class="fas fa-arrow-right text-slate-300 group-hover:text-blue-500 transition-colors transform -rotate-45 group-hover:rotate-0"></i>
+                                            </div>
+                                            <h3 class="text-lg font-bold text-slate-800 group-hover:text-blue-700 transition-colors line-clamp-2">
+                                                {{ article.title }}
+                                            </h3>
+                                            <!-- 如果有摘要，可以在这里添加 -->
+                                            <!-- <p class="text-sm text-slate-500 mt-2 line-clamp-2">{{ article.excerpt }}</p> -->
+                                        </a>
+                                    </div>
+
+                                    <!-- 桌面端占位符 (用于保持左右平衡) -->
+                                    <div class="hidden md:block md:w-[45%]"></div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- 底部结束符 -->
+    <div class="text-center mt-12 pb-12">
+        <div class="inline-block p-3 rounded-full bg-slate-100 text-slate-400 animate-bounce-gentle">
+            <i class="fas fa-archive"></i>
+        </div>
+        <p class="text-sm text-slate-400 mt-2">End of Archives</p>
+    </div>
+</div>
+
+<style>
+    /* 补充一些局部动画，如果 base.html 没包含的话 */
+    @keyframes fade-in-up {
+        0% { opacity: 0; transform: translateY(20px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-up {
+        animation: fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0; /* 初始隐藏，由动画控制显示 */
+    }
+    .animate-bounce-gentle {
+        animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+        0%, 100% { transform: translateY(-5%); animation-timing-function: cubic-bezier(0.8,0,1,1); }
+        50% { transform: translateY(0); animation-timing-function: cubic-bezier(0,0,0.2,1); }
+    }
+</style>
+
+{% endblock %}
+
+
+{#{% block sidebar %}#}
+{#    {% load_sidebar user 'i' %}#}
+{#{% endblock %}#}

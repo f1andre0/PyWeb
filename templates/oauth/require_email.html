@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>请绑定您的邮箱</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        /* 样式保持和原来完全一致 */
+        :root {
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --border: #e2e8f0;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+            --radius: 16px;
+            --transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f172a;
+                --card-bg: #1e293b;
+                --text: #f1f5f9;
+                --text-muted: #94a3b8;
+                --border: #334155;
+                --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+            }
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; line-height: 1.6; }
+        .container { width: 100%; max-width: 460px; }
+        .card { background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); padding: 40px 32px; text-align: center; position: relative; overflow: hidden; }
+        .card::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(59, 130, 246, 0.06) 0%, transparent 70%); z-index: 0; }
+        .content { position: relative; z-index: 1; }
+        .avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); background: var(--bg); }
+        h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; background: linear-gradient(135deg, var(--text), #4b5563); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .subtitle { color: var(--text-muted); font-size: 16px; margin-bottom: 32px; }
+        .form-group { margin-bottom: 24px; text-align: left; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 15px; color: var(--text); }
+        .input-wrapper { position: relative; }
+        .input-wrapper i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 18px; }
+        input[type="email"] { width: 100%; padding: 14px 14px 14px 48px; border: 1px solid var(--border); border-radius: 12px; font-size: 16px; background: transparent; color: var(--text); transition: var(--transition); }
+        input[type="email"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+        .error { color: var(--danger); font-size: 14px; margin-top: 8px; text-align: left; display: none; animation: fadeIn 0.3s ease; }
+        .error.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        button { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 17px; font-weight: 600; cursor: pointer; transition: var(--transition); position: relative; overflow: hidden; }
+        button:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3); }
+        button:disabled { opacity: 0.8; transform: none; cursor: not-allowed; }
+        .loading::after { content: ""; position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 2px solid transparent; border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 480px) { .card { padding: 32px 24px; } h1 { font-size: 24px; } }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="content">
+                {% if picture %}
+                <img src="{{ picture }}" alt="用户头像" class="avatar" onerror="this.style.display='none'">
+                {% else %}
+                <div class="avatar" style="display: flex; align-items: center; justify-content: center; background: #e2e8f0; color: #64748b;">
+                    <i class="fas fa-user" style="font-size: 40px;"></i>
+                </div>
+                {% endif %}
+
+                <h1>绑定您的邮箱</h1>
+                <p class="subtitle">我们将发送一封验证邮件，请查收</p>
+
+                <form id="email-form" method="post" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="oauthid" value="{{ oauthid|default:'' }}">
+
+                    <div class="form-group">
+                        <label for="id_email">电子邮箱</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" id="id_email" name="email" placeholder="your@example.com"
+                                value="{{ request.POST.email|default:'' }}" required />
+                        </div>
+                        <div id="email-error" class="error"></div>
+                        {% if form and form.email.errors %}
+                        <div class="error active">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" id="submit-btn">
+                        发送验证邮件
+                    </button>
+                    <div id="message-box" style="margin-top:12px; color:green;"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function () {
+            $('#email-form').on('submit', function (e) {
+                e.preventDefault();
+                $('#email-error').removeClass('active').text('');
+                $('#message-box').text('');
+                var submitBtn = $('#submit-btn');
+                submitBtn.prop('disabled', true).addClass('loading');
+
+                $.ajax({
+                    url: "{% url 'oauth:require_email' oauthid=oauthid %}",
+                    type: "POST",
+                    data: $(this).serialize(),
+                    headers: {'X-Requested-With': 'XMLHttpRequest'},
+                    success: function (response) {
+                        if (response.success) {
+                            $('#message-box').text('邮箱绑定成功，正在跳转...');
+                            window.location.href = response.redirect_url;
+                        }
+                    },
+                    error: function (xhr) {
+                        if (xhr.responseJSON && xhr.responseJSON.errors) {
+                            let errors = xhr.responseJSON.errors;
+                            let msg = '';
+                            for (let field in errors) {
+                                msg += errors[field][0].message + '\n';
+                            }
+                            $('#email-error').text(msg).addClass('active');
+                        } else {
+                            $('#email-error').text('发生未知错误，请稍后重试。').addClass('active');
+                        }
+                    },
+                    complete: function () {
+                        submitBtn.prop('disabled', false).removeClass('loading');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

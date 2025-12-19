@@ -1,0 +1,360 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | 企业情报网{% endblock %}
+{% block page_title %}企业情报关系网{% endblock %}
+
+{% block extra_head %}
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+
+    <style>
+        /* === 全局样式 === */
+        body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+        .glass-effect { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+
+        /* 滚动条 */
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 入场动画 */
+        .animate-enter { animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* === 自动滚动列表动画 (智能版) === */
+        .scrolling-wrapper { overflow: hidden; height: 100%; position: relative; }
+
+        /* 默认不滚动 */
+        .scrolling-content { width: 100%; }
+
+        /* 只有添加了 .active 类才滚动 */
+        .scrolling-content.active { animation: scrollUp 40s linear infinite; }
+
+        /* 鼠标悬停暂停 */
+        .scrolling-wrapper:hover .scrolling-content.active { animation-play-state: paused; }
+
+        @keyframes scrollUp {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-50%); } /* 移动总高度的一半 */
+        }
+
+        /* 标签与进度条 */
+        .tag-pill { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+        .tag-blue { background: #eff6ff; color: #3b82f6; border: 1px solid #dbeafe; }
+        .tag-purple { background: #f5f3ff; color: #8b5cf6; border: 1px solid #ede9fe; }
+        .tag-amber { background: #fffbeb; color: #d97706; border: 1px solid #fef3c7; }
+
+        .progress-track { background: #f1f5f9; border-radius: 99px; overflow: hidden; height: 6px; }
+        .progress-bar { height: 100%; border-radius: 99px; transition: width 1s ease; }
+    </style>
+{% endblock %}
+
+{% block main-content %}
+<div class="h-full flex flex-col gap-5 overflow-hidden font-sans text-slate-600">
+
+    <div class="animate-enter flex-none bg-white rounded-[20px] shadow-[0_4px_24px_rgba(148,163,184,0.15)] border border-slate-100/80 p-2 z-50 relative">
+        <form id="filter-form" class="flex flex-wrap items-center gap-2">
+
+            <div class="relative flex-1 min-w-[240px] group/search">
+                <div class="absolute inset-0 bg-slate-50/80 rounded-xl transition-all duration-300 group-hover/search:bg-slate-100 group-focus-within/search:bg-white group-focus-within/search:shadow-[0_0_0_3px_rgba(99,102,241,0.1)] group-focus-within/search:ring-1 group-focus-within/search:ring-brand-500/50"></div>
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within/search:text-brand-500 transition-colors text-sm z-10"></i>
+                <input type="text" name="q" id="input-q" placeholder="搜索公司、赛道、地区 (如: 杭州)..."
+                       class="relative w-full pl-11 pr-10 py-3 bg-transparent border-none text-[15px] font-medium text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none transition-all">
+                <button type="button" id="btn-clear-search" class="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 text-slate-500 hover:bg-slate-300 hover:text-slate-600 flex items-center justify-center text-xs transition-all opacity-0 pointer-events-none">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="hidden lg:block w-px h-8 bg-slate-200/60 mx-1"></div>
+
+            <div class="relative custom-select-wrapper min-w-[140px]" id="wrapper-city">
+                <input type="hidden" name="city" id="select-city" value="all">
+                <button type="button" class="custom-select-trigger relative w-full pl-10 pr-9 py-3 bg-slate-50/80 hover:bg-slate-100 rounded-xl text-left transition-all duration-300 group focus:bg-white focus:ring-1 focus:ring-brand-500/50">
+                    <i class="fas fa-city absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-blue-500 transition-colors text-[15px]"></i>
+                    <span class="text-[14px] font-semibold text-slate-700 select-value truncate block">全国范围</span>
+                    <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 transition-transform duration-300 arrow-icon"></i>
+                </button>
+                <div class="custom-options glass-effect absolute top-[calc(100%+8px)] left-0 w-full min-w-[160px] border border-slate-100 rounded-xl shadow-xl shadow-slate-200/50 hidden opacity-0 translate-y-2 transition-all duration-200 z-[60] overflow-hidden">
+                    <div class="max-h-64 overflow-y-auto p-1.5 custom-scrollbar">
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="all"><span class="w-6 h-6 rounded bg-slate-100 text-slate-500 flex items-center justify-center text-xs group-hover:bg-white group-hover:shadow-sm"><i class="fas fa-globe"></i></span> <span class="font-medium">全国</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="北京"><span class="w-6 h-6 rounded bg-red-50 text-red-500 flex items-center justify-center text-xs group-hover:bg-white group-hover:shadow-sm"><i class="fas fa-landmark"></i></span> <span class="font-medium">北京</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="上海"><span class="w-6 h-6 rounded bg-purple-50 text-purple-500 flex items-center justify-center text-xs group-hover:bg-white group-hover:shadow-sm"><i class="fas fa-building"></i></span> <span class="font-medium">上海</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="广州"><span class="w-6 h-6 rounded bg-orange-50 text-orange-500 flex items-center justify-center text-xs group-hover:bg-white group-hover:shadow-sm"><i class="fas fa-utensils"></i></span> <span class="font-medium">广州</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="深圳"><span class="w-6 h-6 rounded bg-blue-50 text-blue-500 flex items-center justify-center text-xs group-hover:bg-white group-hover:shadow-sm"><i class="fas fa-microchip"></i></span> <span class="font-medium">深圳</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="fetchData()" class="ml-auto px-6 py-3 bg-slate-900 hover:bg-brand-600 text-white rounded-xl text-[14px] font-bold shadow-lg shadow-slate-200 hover:shadow-brand-500/30 active:scale-95 transition-all duration-200 flex items-center gap-2 group whitespace-nowrap">
+                <i class="fas fa-project-diagram group-hover:animate-pulse"></i> <span>重构图谱</span>
+            </button>
+        </form>
+    </div>
+
+    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <div class="lg:col-span-3 h-full min-h-0 flex flex-col gap-5">
+
+            <div class="animate-enter delay-100 flex-[1.2] bg-white rounded-[24px] shadow-sm border border-slate-100 p-5 flex flex-col relative min-h-0 hover:shadow-md transition-shadow">
+                <div class="flex-none flex items-center justify-between mb-4">
+                    <h4 class="text-[15px] font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-amber-500 rounded-full shadow-sm"></span> 规模透视
+                    </h4>
+                    <div class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Sunburst</div>
+                </div>
+                <div class="flex-1 w-full min-h-0 relative">
+                    <div id="chart-sunburst" class="w-full h-full"></div>
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div class="text-center bg-white/90 backdrop-blur-sm p-3 rounded-full shadow-sm border border-slate-50">
+                            <p class="text-[10px] text-slate-400">Total</p>
+                            <p class="text-base font-extrabold text-slate-800" id="kpi-total">--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="animate-enter delay-200 flex-1 bg-white rounded-[24px] shadow-sm border border-slate-100 p-5 flex flex-col relative min-h-0 hover:shadow-md transition-shadow">
+                <div class="flex-none flex items-center justify-between mb-4">
+                    <h4 class="text-[15px] font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-blue-500 rounded-full shadow-sm"></span> 融资活力
+                    </h4>
+                    <i class="fas fa-chart-bar text-slate-300"></i>
+                </div>
+                <div class="flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-1" id="stage-stats-container">
+                    </div>
+            </div>
+
+        </div>
+
+        <div class="lg:col-span-6 h-full min-h-0 flex flex-col gap-5">
+            <div class="animate-enter delay-200 flex-1 bg-white rounded-[24px] shadow-sm border border-slate-100 p-0 flex flex-col relative min-h-0 hover:shadow-md transition-shadow overflow-hidden group">
+                <div class="absolute top-5 left-5 z-10 pointer-events-none">
+                    <h4 class="text-[16px] font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-brand-500 rounded-full shadow-sm shadow-brand-200"></span> 城市-产业引力场
+                    </h4>
+                    <p class="text-[12px] text-slate-400 mt-1 pl-1">City-Industry Gravity Field</p>
+                </div>
+
+                <div class="absolute bottom-5 right-5 z-10 bg-white/90 backdrop-blur p-2 rounded-xl border border-slate-100 shadow-sm text-[11px] text-slate-500 flex flex-col gap-1 transition-opacity group-hover:opacity-100 opacity-60">
+                    <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-blue-500 shadow-sm"></span> 城市节点</div>
+                    <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500 shadow-sm"></span> 产业赛道</div>
+                </div>
+
+                <div id="chart-graph" class="w-full h-full bg-slate-50/30"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-3 h-full min-h-0 flex flex-col gap-5">
+            <div class="animate-enter delay-300 flex-1 bg-white rounded-[24px] shadow-sm border border-slate-100 p-0 flex flex-col relative min-h-0 hover:shadow-md transition-shadow overflow-hidden">
+                <div class="flex-none p-5 pb-3 border-b border-slate-50 bg-white z-10">
+                    <h4 class="text-[15px] font-bold text-slate-800 flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i class="fas fa-satellite-dish text-brand-500 animate-pulse"></i> 实时企业情报</span>
+                        <span class="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-mono">LIVE</span>
+                    </h4>
+                </div>
+
+                <div class="flex-1 w-full min-h-0 relative scrolling-wrapper bg-slate-50/50">
+                    <div class="scrolling-content px-4 py-2 space-y-3" id="company-feed">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let chartSunburst, chartGraph;
+    const fontFamily = "'Plus Jakarta Sans', sans-serif";
+
+    $(document).ready(function() {
+        chartSunburst = echarts.init(document.getElementById('chart-sunburst'));
+        chartGraph = echarts.init(document.getElementById('chart-graph'));
+
+        fetchData();
+
+        window.addEventListener('resize', function() {
+            chartSunburst.resize(); chartGraph.resize();
+        });
+
+        // 事件绑定
+        $('#filter-form').submit(function(e) { e.preventDefault(); fetchData(); });
+        $('#btn-clear-search').on('click', function() { $('#input-q').val('').trigger('input').focus(); fetchData(); });
+        $('#input-q').on('input', function() {
+            $(this).val().length > 0 ? $('#btn-clear-search').removeClass('opacity-0 pointer-events-none') : $('#btn-clear-search').addClass('opacity-0 pointer-events-none');
+        });
+
+        initDropdowns();
+    });
+
+    function fetchData() {
+        const loadingConfig = { text: '', color: '#4f46e5', maskColor: 'rgba(255, 255, 255, 0.8)' };
+        chartSunburst.showLoading(loadingConfig);
+        chartGraph.showLoading(loadingConfig);
+
+        const params = { city: $('#select-city').val(), q: $('#input-q').val() };
+
+        $.ajax({
+            url: '/job/api/visual/enterprise/',
+            data: params,
+            success: function(res) {
+                chartSunburst.hideLoading(); chartGraph.hideLoading();
+                if (res.error) return;
+
+                $('#kpi-total').text(res.kpi.total.toLocaleString());
+
+                // 1. 旭日图 (Sunburst)
+                chartSunburst.setOption({
+                    tooltip: { trigger: 'item', formatter: '{b}: {c}家' },
+                    series: [{
+                        type: 'sunburst',
+                        data: res.sunburst_data,
+                        radius: ['25%', '90%'],
+                        label: { rotate: 'radial', minAngle: 10, color: '#64748b', fontSize: 10 },
+                        itemStyle: { borderRadius: 4, borderWidth: 2, borderColor: '#fff' },
+                        color: ['#f59e0b', '#8b5cf6', '#3b82f6', '#10b981', '#ef4444']
+                    }]
+                });
+
+                // 2. 力导向图 (Force Graph)
+                chartGraph.setOption({
+                    tooltip: { trigger: 'item', formatter: '{b}' },
+                    series: [{
+                        type: 'graph',
+                        layout: 'force',
+                        data: res.graph.nodes,
+                        links: res.graph.links,
+                        categories: [{name:'城市'}, {name:'产业'}],
+                        roam: true,
+                        label: { show: true, position: 'right', color: '#64748b', fontSize: 11 },
+                        force: { repulsion: 300, edgeLength: 100, gravity: 0.08 },
+                        itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.1)' },
+                        lineStyle: { color: 'source', curveness: 0.3, opacity: 0.4 },
+                        color: ['#3b82f6', '#10b981'] // Blue & Emerald
+                    }]
+                });
+
+                // 3. 渲染右侧 Feed (智能滚动)
+                renderFeed(res.company_list);
+
+                // 4. 渲染左下角 活力监控
+                renderStageStats(res.stage_stats);
+            },
+            error: function() { chartSunburst.hideLoading(); chartGraph.hideLoading(); }
+        });
+    }
+
+    // 渲染情报流 (智能滚动修复版)
+    function renderFeed(list) {
+        const container = $('#company-feed');
+        const wrapper = container.parent('.scrolling-wrapper');
+
+        container.empty().removeClass('active'); // 重置状态
+
+        if (!list || list.length === 0) {
+            container.html('<div class="text-center text-xs text-slate-400 mt-10">暂无实时情报</div>');
+            return;
+        }
+
+        // 生成单份 HTML
+        const itemsHTML = list.map(item => `
+            <a href="${item.companyUrl || '#'}" target="_blank" class="block bg-white p-3 rounded-xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 hover:-translate-y-0.5 transition-all cursor-pointer group">
+                <div class="flex justify-between items-start mb-1">
+                    <h5 class="font-bold text-slate-700 text-sm truncate w-2/3 group-hover:text-brand-600 transition-colors flex items-center gap-1">
+                        ${item.companyShortName}
+                        ${item.companyUrl ? '<i class="fas fa-external-link-alt text-[10px] text-slate-300 group-hover:text-brand-400"></i>' : ''}
+                    </h5>
+                    <span class="text-[10px] text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded">${item.city}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    <span class="tag-pill tag-blue">${item.companyStage || '未融资'}</span>
+                    ${item.companyField ? `<span class="tag-pill tag-purple truncate max-w-[100px]">${item.companyField.split(',')[0]}</span>` : ''}
+                </div>
+            </a>
+        `).join('');
+
+        // 1. 先插入单份内容
+        container.html(itemsHTML);
+
+        // 2. 关键判断：内容高度是否超过了可视区域？
+        // 只有内容高度大于容器高度时，才复制内容并开启滚动
+        setTimeout(() => {
+            const wrapperHeight = wrapper[0].clientHeight;
+            const contentHeight = container[0].scrollHeight;
+
+            if (contentHeight > wrapperHeight) {
+                container.html(itemsHTML + itemsHTML); // 复制内容以实现无缝滚动
+                container.addClass('active'); // 开启 CSS 动画
+
+                // 动态调整速度：内容越多，滚动时间越长，保持视觉速度一致
+                const duration = Math.max(30, list.length * 2);
+                container.css('animation-duration', `${duration}s`);
+            } else {
+                container.removeClass('active');
+                container.css('transform', 'translateY(0)');
+            }
+        }, 50); // 稍微延时等待渲染
+    }
+
+    // 渲染微型进度条
+    function renderStageStats(stats) {
+        const container = $('#stage-stats-container');
+        container.empty();
+
+        if (!stats || stats.length === 0) {
+            container.html('<div class="text-center text-xs text-slate-300 mt-4">暂无数据</div>');
+            return;
+        }
+
+        stats.forEach(item => {
+            const html = `
+                <div class="mb-3 last:mb-0 group">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="font-semibold text-slate-600">${item.name}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-slate-400 text-[10px]">${item.count}</span>
+                            <span class="font-bold text-slate-600 text-[10px] w-8 text-right">${item.percent}%</span>
+                        </div>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-bar bg-gradient-to-r from-blue-400 to-indigo-500 group-hover:from-blue-500 group-hover:to-indigo-600 shadow-sm" style="width: ${item.percent}%"></div>
+                    </div>
+                </div>
+            `;
+            container.append(html);
+        });
+    }
+
+    // 下拉菜单
+    function initDropdowns() {
+        $('.custom-select-trigger').on('click', function(e) {
+            e.stopPropagation();
+            const wrapper = $(this).closest('.custom-select-wrapper');
+            const options = wrapper.find('.custom-options');
+            const arrow = $(this).find('.arrow-icon');
+            $('.custom-select-wrapper').not(wrapper).find('.custom-options').addClass('hidden').removeClass('opacity-100 translate-y-0');
+            $('.custom-select-wrapper').not(wrapper).find('.arrow-icon').removeClass('rotate-180');
+            if (options.hasClass('hidden')) { options.removeClass('hidden'); setTimeout(() => { options.addClass('opacity-100 translate-y-0'); arrow.addClass('rotate-180'); }, 10); } else { options.removeClass('opacity-100 translate-y-0'); arrow.removeClass('rotate-180'); setTimeout(() => { options.addClass('hidden'); }, 200); }
+        });
+        $('.option-item').on('click', function(e) {
+            e.stopPropagation();
+            const item = $(this);
+            const wrapper = item.closest('.custom-select-wrapper');
+            wrapper.find('input').val(item.data('value'));
+            wrapper.find('.select-value').text(item.find('span.font-medium').text().trim() || item.text().trim());
+            const options = wrapper.find('.custom-options');
+            options.removeClass('opacity-100 translate-y-0');
+            wrapper.find('.arrow-icon').removeClass('rotate-180');
+            setTimeout(() => { options.addClass('hidden'); }, 200);
+            fetchData();
+        });
+        $(document).on('click', function() { $('.custom-options').removeClass('opacity-100 translate-y-0'); $('.arrow-icon').removeClass('rotate-180'); setTimeout(() => { $('.custom-options').addClass('hidden'); }, 200); });
+    }
+</script>
+{% endblock %}

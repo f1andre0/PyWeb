@@ -1,0 +1,67 @@
+<div id="comments" class="mt-8 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+    {% load blog_tags %}
+    {% load comments_tags %}
+    {% load cache %}
+
+    <div class="px-6 py-4 border-b border-gray-100 bg-white flex items-center justify-between z-10 relative">
+
+        <h3 class="text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
+            <span class="w-1 h-5 bg-blue-500 rounded-full"></span>
+            评论列表
+        </h3>
+
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-gray-400 font-medium hidden md:inline-block">当前共有</span>
+            <span class="px-3 py-1 text-xs font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full">
+                {{ comment_count }} 条
+            </span>
+        </div>
+    </div>
+
+    {% if article_comments %}
+        <div id="commentlist-container" class="p-6 md:p-8 bg-slate-50/50 min-h-[200px]">
+
+            <ol class="commentlist list-none space-y-4">
+                {% for comment_item in p_comments %}
+                    {% include "comments/tags/comment_item_tree.html" with depth=0 %}
+                {% endfor %}
+            </ol>
+
+            <div class="mt-8 pt-8 border-t border-gray-200/60">
+                <nav class="flex justify-center items-center gap-3">
+
+                    {% if comment_prev_page_url %}
+                        <a href="{{ comment_prev_page_url }}" rel="prev"
+                           class="flex items-center px-4 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:border-blue-500 hover:text-blue-600 hover:shadow-sm transition-all duration-200">
+                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                            上一页
+                        </a>
+                    {% endif %}
+
+                    <span class="text-xs font-mono text-gray-400 px-2 select-none">
+                        {{ p_comments.number }} / {{ p_comments.paginator.num_pages }}
+                    </span>
+
+                    {% if comment_next_page_url %}
+                        <a href="{{ comment_next_page_url }}" rel="next"
+                           class="flex items-center px-4 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:border-blue-500 hover:text-blue-600 hover:shadow-sm transition-all duration-200">
+                            下一页
+                            <svg class="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </a>
+                    {% endif %}
+                </nav>
+            </div>
+
+        </div>
+    {% else %}
+        <div class="py-16 flex flex-col items-center justify-center text-center bg-slate-50/50">
+            <div class="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4 text-gray-300">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+            </div>
+            <p class="text-sm text-gray-500 font-medium">暂无评论</p>
+            <p class="text-xs text-gray-400 mt-1">快来发布第一条评论吧</p>
+        </div>
+    {% endif %}
+
+</div>

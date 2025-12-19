@@ -1,0 +1,14 @@
+
+        /* 动态渐变背景，与登录注册页保持一致 */
+        body {
+            background: linear-gradient(-45deg, #f0f9ff, #e0f2fe, #fdf2f8, #f0fdfa);
+            background-size: 400% 400%;
+            animation: gradient-xy 15s ease infinite;
+            color: #1e293b;
+        }
+        /* 玻璃拟态 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }

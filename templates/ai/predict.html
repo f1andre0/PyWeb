@@ -1,0 +1,402 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | 薪资预测{% endblock %}
+{% block page_title %}AI 薪资价值评估{% endblock %}
+
+{% block extra_head %}
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/countup.js@2.0.7/dist/countUp.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* ... 保持原有 CSS 不变 ... */
+        body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; color: #0f172a; overflow-x: hidden; }
+        .bg-decoration { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 30px 30px; opacity: 0.5; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.6; animation: float 10s infinite ease-in-out; }
+        .blob-1 { top: 10%; left: 10%; width: 300px; height: 300px; background: #c7d2fe; }
+        .blob-2 { bottom: 20%; right: 10%; width: 250px; height: 250px; background: #fecaca; animation-delay: 2s; }
+        @keyframes float { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(20px, -20px) scale(1.1); } }
+        .glass-card { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 20px; box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.05); transition: all 0.3s ease; }
+        .combo-box { position: relative; }
+        .combo-input-wrapper { position: relative; display: flex; align-items: center; background: rgba(255,255,255,0.8); border: 1px solid #cbd5e1; border-radius: 10px; transition: all 0.2s; }
+        .combo-input-wrapper:focus-within { background: #fff; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+        .combo-input { width: 100%; border: none; outline: none; background: transparent; padding: 10px 12px; font-size: 14px; color: #1e293b; }
+        .combo-arrow { padding: 0 12px; color: #94a3b8; cursor: pointer; transition: transform 0.2s; }
+        .combo-dropdown { position: absolute; top: calc(100% + 6px); left: 0; width: 100%; background: #fff; border: 1px solid #f1f5f9; border-radius: 10px; box-shadow: 0 10px 30px -5px rgba(0,0,0,0.1); padding: 4px; z-index: 50; opacity: 0; visibility: hidden; transform: translateY(-5px); transition: all 0.2s; max-height: 200px; overflow-y: auto; }
+        .combo-box.active .combo-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
+        .combo-box.active .combo-arrow { transform: rotate(180deg); color: #6366f1; }
+        .combo-item { padding: 8px 12px; font-size: 13px; color: #64748b; border-radius: 6px; cursor: pointer; transition: 0.1s; }
+        .combo-item:hover { background: #f1f5f9; color: #4f46e5; }
+        .form-label { font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        .simple-input { width: 100%; background: rgba(255,255,255,0.8); border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #1e293b; outline: none; transition: 0.2s; padding-left: 36px; }
+        .simple-input:focus { border-color: #6366f1; background: #fff; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+        .tag-container { background: rgba(255,255,255,0.6); border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; min-height: 46px; cursor: text; }
+        .tag-container:focus-within { border-color: #6366f1; background: #fff; }
+        .skill-tag { background: #fff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; animation: popIn 0.2s; }
+        .skill-tag i { cursor: pointer; opacity: 0.4; }
+        .skill-tag i:hover { opacity: 1; color: #ef4444; }
+        .tag-input { flex: 1; min-width: 60px; outline: none; border: none; background: transparent; font-size: 13px; }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: #6366f1; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(99,102,241,0.4); margin-top: -6px; cursor: pointer; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; }
+        .btn-predict { background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 100%); color: white; border-radius: 12px; font-weight: 600; transition: 0.2s; box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.4); }
+        .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 12px 25px -6px rgba(79, 70, 229, 0.5); }
+        .btn-predict:active { transform: scale(0.98); }
+        .salary-num { font-family: 'Inter', sans-serif; background: linear-gradient(to right, #1e293b 0%, #4f46e5 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .advice-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 12px; padding: 20px; margin-top: 24px; position: relative; opacity: 0; transform: translateY(20px); transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        .advice-box.show { opacity: 1; transform: translateY(0); }
+        #toast-container { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; display: flex; flex-direction: column; gap: 10px; }
+        .toast-item { pointer-events: auto; background: #fff; padding: 10px 24px; border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; opacity: 0; transform: translateY(-20px); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .toast-item.show { opacity: 1; transform: translateY(0); }
+        .toast-success .toast-icon { color: #059669; }
+        .toast-warning .toast-icon { color: #d97706; }
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+{% endblock %}
+
+{% block main-content %}
+<div class="bg-decoration"></div>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div id="toast-container"></div>
+
+<div class="min-h-[calc(100vh-80px)] flex items-center justify-center p-6 relative z-10">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <div class="col-span-12 lg:col-span-5">
+            <div class="glass-card p-6">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm"><i class="fas fa-sliders-h"></i></span>
+                        薪资估算器
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1 ml-10">AI 大数据分析您的市场身价</p>
+                </div>
+
+                <form id="predict-form" class="space-y-5">
+                    <div>
+                        <label class="form-label">目标岗位</label>
+                        <div class="relative group">
+                            <i class="fas fa-briefcase absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs transition-colors group-focus-within:text-indigo-500"></i>
+                            <input type="text" id="input-job" class="simple-input" placeholder="例如：高级 Python 开发" value="Python工程师">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label">城市</label>
+                            <div class="combo-box" id="combo-city">
+                                <div class="combo-input-wrapper">
+                                    <input type="text" class="combo-input" placeholder="输入或选择" value="北京">
+                                    <i class="fas fa-chevron-down combo-arrow"></i>
+                                </div>
+                                <div class="combo-dropdown custom-scroll">
+                                    {% for city in "北京,上海,深圳,广州,杭州,成都,武汉,南京"|make_list %}
+                                    <div class="combo-item">{{ city }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label">学历</label>
+                            <div class="combo-box" id="combo-edu">
+                                <div class="combo-input-wrapper">
+                                    <input type="text" class="combo-input" placeholder="输入或选择" value="本科">
+                                    <i class="fas fa-chevron-down combo-arrow"></i>
+                                </div>
+                                <div class="combo-dropdown custom-scroll">
+                                    <div class="combo-item">大专</div>
+                                    <div class="combo-item">本科</div>
+                                    <div class="combo-item">硕士</div>
+                                    <div class="combo-item">博士</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label mb-0 flex justify-between">
+                            <span>工作经验</span>
+                            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded"><span id="exp-val">3</span> 年</span>
+                        </label>
+                        <input type="range" id="input-exp" min="0" max="20" value="3" step="1"
+                               oninput="document.getElementById('exp-val').innerText = this.value">
+                    </div>
+
+                    <div>
+                        <label class="form-label">关键技能 <span class="text-[10px] font-normal text-slate-400 ml-2">回车添加</span></label>
+                        <div class="tag-container" onclick="document.getElementById('skill-input').focus()">
+                            <div id="tags-wrapper" class="contents">
+                                <span class="skill-tag">Python <i class="fas fa-times" onclick="removeTag(this)"></i></span>
+                            </div>
+                            <input type="text" id="skill-input" class="tag-input" placeholder="输入技能...">
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="startPrediction()" id="btn-predict" class="btn-predict w-full py-3.5 mt-2 flex items-center justify-center gap-2">
+                        <i class="fas fa-calculator"></i> 开始智能估算
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-7">
+            <div id="result-card" class="glass-card p-8 flex flex-col justify-center min-h-[300px] transition-all duration-500 relative">
+
+                <div id="state-empty" class="text-center py-10">
+                    <div class="w-20 h-20 bg-slate-50/80 rounded-full flex items-center justify-center mx-auto mb-5 shadow-inner">
+                        <i class="fas fa-coins text-4xl text-slate-300"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-700 mb-1">等待数据输入</h3>
+                    <p class="text-slate-400 text-sm">请在左侧完善信息，AI 将为您生成薪资报告</p>
+                </div>
+
+                <div id="state-loading" class="hidden text-center py-12">
+                    <div class="relative w-12 h-12 mx-auto mb-4">
+                        <div class="absolute inset-0 border-4 border-indigo-100 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin"></div>
+                    </div>
+                    <p class="text-slate-600 font-bold text-sm animate-pulse">AI 正在分析市场数据...</p>
+                    <p class="text-xs text-slate-400 mt-2">正在连接大数据引擎...</p>
+                </div>
+
+                <div id="state-result" class="hidden animate-fade-in-up">
+                    <div class="text-center">
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">AI 预估月薪范围 (税前)</p>
+
+                        <div class="flex items-baseline justify-center gap-1.5 text-slate-800 leading-none">
+                            <span class="text-2xl font-bold text-slate-400">¥</span>
+                            <span class="text-6xl font-black tracking-tight salary-num" id="res-avg">0</span>
+                        </div>
+
+                        <div class="mt-8 px-6">
+                            <div class="flex justify-between text-xs text-slate-500 mb-2 font-medium">
+                                <span>保守: ¥<span id="res-min">0</span></span>
+                                <span class="text-indigo-600">潜力: ¥<span id="res-max">0</span></span>
+                            </div>
+                            <div class="h-3 bg-slate-100 rounded-full overflow-hidden relative shadow-inner">
+                                <div class="absolute left-[20%] right-[20%] top-0 bottom-0 bg-gradient-to-r from-indigo-300 via-indigo-500 to-indigo-300 opacity-40 rounded-full"></div>
+                                <div class="absolute left-1/2 top-0 bottom-0 w-1 bg-indigo-600 shadow-[0_0_10px_rgba(79,70,229,0.8)]"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="advice-box" class="advice-box shadow-sm">
+                        <h4 class="text-sm font-bold text-amber-700 mb-3 flex items-center gap-2">
+                            <i class="fas fa-lightbulb"></i> AI 市场洞察
+                        </h4>
+                        <div class="prose prose-sm max-w-none text-slate-700 text-sm leading-relaxed" id="advice-content">
+                            </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // === 工具：获取 CSRF Token ===
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // === UI 工具: Toast ===
+    function showToast(msg, type='success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const iconClass = type === 'success' ? 'toast-success' : 'toast-warning';
+        const icon = type === 'success' ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-exclamation-triangle"></i>';
+
+        el.className = `toast-item ${iconClass}`;
+        el.innerHTML = `<span class="toast-icon">${icon}</span> <span>${msg}</span>`;
+        container.appendChild(el);
+        setTimeout(() => el.classList.add('show'), 10);
+        setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3000);
+    }
+
+    // === Combobox 逻辑 ===
+    function setupCombobox(id) {
+        const box = document.getElementById(id);
+        const input = box.querySelector('.combo-input');
+        const arrow = box.querySelector('.combo-arrow');
+
+        const toggle = (e) => {
+            e.stopPropagation();
+            document.querySelectorAll('.combo-box').forEach(b => { if(b !== box) b.classList.remove('active'); });
+            box.classList.toggle('active');
+        };
+
+        input.addEventListener('click', toggle);
+        arrow.addEventListener('click', toggle);
+
+        box.querySelectorAll('.combo-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                input.value = item.textContent;
+                box.classList.remove('active');
+            });
+        });
+    }
+    setupCombobox('combo-city');
+    setupCombobox('combo-edu');
+    document.addEventListener('click', () => document.querySelectorAll('.combo-box').forEach(b => b.classList.remove('active')));
+
+    // === 技能标签逻辑 ===
+    const skillInput = document.getElementById('skill-input');
+    const tagsWrapper = document.getElementById('tags-wrapper');
+
+    skillInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const val = this.value.trim();
+            if (val) { addTag(val); this.value = ''; }
+        }
+    });
+
+    function addTag(text) {
+        const existing = Array.from(tagsWrapper.children).map(c => c.textContent.trim());
+        if (existing.includes(text)) return;
+        const span = document.createElement('span');
+        span.className = 'skill-tag';
+        span.innerHTML = `${text} <i class="fas fa-times ml-1" onclick="removeTag(this)"></i>`;
+        tagsWrapper.appendChild(span);
+    }
+    window.removeTag = function(icon) { icon.parentElement.remove(); }
+
+    // === 显示建议动画 ===
+    function showAdvice(text) {
+        const box = document.getElementById('advice-box');
+        const content = document.getElementById('advice-content');
+        box.classList.remove('show');
+        setTimeout(() => {
+            content.innerHTML = text;
+            box.classList.add('show');
+        }, 100);
+    }
+
+    // === 核心逻辑：发起真实预测请求 ===
+    // === 核心逻辑：计算范围并显示 ===
+    // === 核心逻辑：发起真实预测请求 ===
+    function startPrediction() {
+        const btn = document.getElementById('btn-predict');
+        const empty = document.getElementById('state-empty');
+        const loading = document.getElementById('state-loading');
+        const result = document.getElementById('state-result');
+
+        // 1. 获取输入
+        const job = document.getElementById('input-job').value.trim();
+        const city = document.querySelector('#combo-city .combo-input').value.trim();
+        const edu = document.querySelector('#combo-edu .combo-input').value.trim();
+        const exp = parseInt(document.getElementById('input-exp').value);
+        const skills = Array.from(tagsWrapper.children).map(span => span.textContent.trim());
+
+        if (!job) { showToast('请输入目标岗位', 'warning'); return; }
+
+        // 2. UI 状态切换
+        empty.classList.add('hidden');
+        result.classList.add('hidden');
+        loading.classList.remove('hidden');
+
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> 连接大数据...';
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        btn.disabled = true;
+
+        const requestData = { role: job, city: city, education: edu, experience: exp, skills: skills };
+
+        // 3. 发送请求
+        fetch('/ai/api/predict_salary/', {  // 确保末尾有斜杠
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(requestData)
+        })
+        .then(response => {
+            if (!response.ok) {
+                // 如果是 404 或 500，抛出错误进入 catch
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log("后端返回数据:", data); // 调试用：在控制台打印数据
+
+            // 4. 处理成功响应
+            loading.classList.add('hidden');
+            result.classList.remove('hidden');
+            result.classList.add('animate-fade-in-up');
+
+            // --- 数据转换 ---
+            // 后端返回 13.25，转为 13250
+            const baseSalary = parseFloat(data.base_salary) * 1000;
+
+            const finalAvg = Math.round(baseSalary);
+            const finalMin = Math.round(baseSalary * 0.85);
+            const finalMax = Math.round(baseSalary * 1.25);
+
+            // --- 核心修复：安全的数字显示逻辑 ---
+            // 尝试使用动画，如果库没加载成功，直接显示数字，防止报错进入 catch
+            try {
+                if (typeof countUp !== 'undefined' && countUp.CountUp) {
+                    // 使用动画库
+                    if (!window.countUpAvg) window.countUpAvg = new countUp.CountUp('res-avg', 0);
+                    if (!window.countUpMin) window.countUpMin = new countUp.CountUp('res-min', 0);
+                    if (!window.countUpMax) window.countUpMax = new countUp.CountUp('res-max', 0);
+
+                    window.countUpAvg.update(finalAvg);
+                    window.countUpMin.update(finalMin);
+                    window.countUpMax.update(finalMax);
+                } else {
+                    // 降级处理：直接修改文本
+                    console.warn("CountUp 库未加载，使用普通文本显示");
+                    document.getElementById('res-avg').innerText = finalAvg;
+                    document.getElementById('res-min').innerText = finalMin;
+                    document.getElementById('res-max').innerText = finalMax;
+                }
+            } catch (err) {
+                console.error("动画渲染出错，已降级:", err);
+                document.getElementById('res-avg').innerText = finalAvg;
+                document.getElementById('res-min').innerText = finalMin;
+                document.getElementById('res-max').innerText = finalMax;
+            }
+
+            // 显示分析文本
+            const analysisText = data.analysis || "AI 正在整合行业数据，暂无详细分析。";
+            showAdvice(analysisText);
+
+            showToast('评估完成');
+        })
+        .catch(error => {
+            // 只有真正的网络错误或代码崩溃才会到这里
+            console.error('前端处理出错:', error); // ★★★ 请查看浏览器控制台的具体报错 ★★★
+
+            loading.classList.add('hidden');
+            empty.classList.remove('hidden');
+            showToast('系统繁忙，请F12查看控制台错误详情', 'warning');
+        })
+        .finally(() => {
+            btn.innerHTML = '<i class="fas fa-calculator"></i> 重新评估';
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            btn.disabled = false;
+        });
+    }
+</script>
+{% endblock %}

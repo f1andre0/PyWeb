@@ -1,0 +1,61 @@
+{% extends 'article/base.html' %}
+{% load blog_tags %}
+{% load cache %}
+{% block header %}
+    {#    # Meta SEO#}
+    <meta name="description" content="{{ SITE_SEO_DESCRIPTION }}"/>
+    <meta name="keywords" content="{{ SITE_KEYWORDS }}"/>
+
+    {#    # OGP 分享#}
+    <meta property="og:type" content="blog"/>
+    <meta property="og:title" content="{{ SITE_NAME }}"/>
+    <meta property="og:description" content="{{ SITE_DESCRIPTION }}"/>
+    <meta property="og:url" content="{{ SITE_BASE_URL }}"/>
+    <meta property="og:site_name" content="{{ SITE_NAME }}"/>
+{% endblock %}
+
+{% block content %}
+
+    <div id="primary" class="site-content">
+
+        <div id="content" role="main">
+
+            {#导航标题, 如果是某种标签, 分类, 介绍该元素#}
+            {% if page_type and tag_name %}
+                <header class="archive-header-compact">
+                    <span class="header-accent"></span> {# 蓝线 #}
+                    <span class="header-meta">
+                <svg class="header-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor"
+                     stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path
+                        d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V6.5A2.5 2.5 0 0 0 17.5 4h-11A2.5 2.5 0 0 0 4 6.5v13z"></path></svg>
+                        {{ page_type }}
+
+        </span>
+
+                    <span class="header-divider">/</span>
+
+                    <h1 class="header-title">{{ tag_name }}</h1>
+
+                </header>
+
+            {% endif %}
+
+            {% for article in article_list %}
+                {% load_article_detail article True request.user %}
+            {% endfor %}
+
+            {# 当文章列表有分页时，调用自定义的分页模板标签 load_pagination_info 来渲染分页 HTML#}
+            {% if is_paginated %}
+                {% load_pagination_info page_obj page_type tag_name %}
+            {% endif %}
+
+        </div>
+
+    </div>
+
+{% endblock %}
+
+{# 具体用户, 和友链类型 #}
+{% block sidebar %}
+    {% load_sidebar request.user linktype %}
+{% endblock %}

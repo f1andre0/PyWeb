@@ -1,0 +1,57 @@
+<footer id="colophon" role="contentinfo" class="bg-white border-t border-gray-100 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center space-y-3">
+
+        <!-- 1. 第一行：版权 + 技术栈 + 托管商 (合并显示) -->
+        <div class="flex flex-wrap justify-center items-center gap-x-1 text-sm text-gray-500">
+            <span>&copy; {{ CURRENT_YEAR }}</span>
+            <a href="/" class="font-medium text-gray-700 hover:text-blue-600 transition-colors">{{ SITE_NAME }}</a>
+            <span class="text-gray-300 mx-1">|</span>
+
+            <span>Powered by</span>
+            <a href="https://www.djangoproject.com/" target="_blank" rel="nofollow" class="hover:text-green-600 transition-colors">Django</a>
+            <span class="text-gray-300 mx-1">|</span>
+
+            <span>Hosted on</span>
+            <a href="https://www.linode.com/?r=b0d38794d05ef8816b357a929106e89b7c6452f9" target="_blank" rel="nofollow" class="hover:text-green-600 transition-colors">Linode</a>
+        </div>
+
+        <!-- 2. 第二行：功能链接 + 统计 + 耗时 (极简风格) -->
+        <div class="flex flex-wrap justify-center items-center gap-x-4 text-xs text-gray-400">
+            <a href="/sitemap.xml" target="_blank" class="hover:text-gray-600 transition-colors">SiteMap</a>
+            <a href="/feed" target="_blank" class="hover:text-gray-600 transition-colors">RSS</a>
+            <a href="/links" target="_blank" rel="nofollow" class="hover:text-gray-600 transition-colors">友情链接</a>
+
+            <!-- 分隔符 -->
+            <span class="text-gray-200">/</span>
+
+            <span class="font-mono">Load: <!!LOAD_TIMES!!>s</span>
+        </div>
+
+        <!-- 3. 第三行：备案信息 (仅在存在时显示，颜色最淡) -->
+        {% if BEIAN_CODE %}
+            <div class="flex flex-wrap justify-center items-center gap-x-3 text-xs text-gray-300 mt-1">
+                <a href="https://beian.miit.gov.cn/" target="_blank" rel="nofollow" class="hover:text-gray-500 transition-colors flex items-center">
+                    <span class="w-1.5 h-1.5 bg-gray-300 rounded-full mr-1.5"></span>
+                    {{ BEIAN_CODE }}
+                </a>
+
+                {% if BEIAN_CODE_GONGAN and SHOW_GONGAN_CODE %}
+                    <span class="text-gray-200">|</span>
+                    <div class="flex items-center hover:text-gray-500 transition-colors">
+                        {{ BEIAN_CODE_GONGAN | safe }}
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+    </div>
+
+    <!-- 隐形代码区 -->
+    {% if ANALYTICS_CODE %}
+        {{ ANALYTICS_CODE| safe }}
+    {% endif %}
+
+    {% if GLOBAL_FOOTER %}
+        {{ GLOBAL_FOOTER|safe }}
+    {% endif %}
+</footer><!-- #colophon -->

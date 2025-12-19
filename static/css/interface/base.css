@@ -1,0 +1,59 @@
+
+        /* 侧边栏滚动条 */
+        .cs-sidebar-scroll::-webkit-scrollbar { width: 4px; }
+        .cs-sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+        .cs-sidebar-scroll::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,0.1); border-radius: 4px; }
+
+        /* 聊天记录 & 通知列表 滚动条 */
+        .cs-scroll-bar::-webkit-scrollbar { width: 5px; }
+        .cs-scroll-bar::-webkit-scrollbar-track { background: transparent; }
+        .cs-scroll-bar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 4px; }
+
+        /* 基础过渡动画 */
+        .cs-sidebar-transition { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* 侧边栏子菜单动画 */
+        .cs-sidebar-submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, opacity 0.3s ease;
+            opacity: 0;
+        }
+        .cs-sidebar-submenu.open {
+            opacity: 1;
+        }
+
+        /* 箭头旋转 */
+        .cs-arrow-icon { transition: transform 0.3s ease; }
+        .cs-nav-group-btn.active .cs-arrow-icon { transform: rotate(90deg); }
+
+        /* =========================================
+           侧边栏收缩模式 (Mini Sidebar) 样式
+           ========================================= */
+        #cs-sidebar.cs-mini-active {
+            width: 5rem; /* 80px */
+        }
+
+        #cs-sidebar.cs-mini-active .cs-mini-hide-text,
+        #cs-sidebar.cs-mini-active .cs-arrow-icon,
+        #cs-sidebar.cs-mini-active .cs-search-area {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            overflow: hidden;
+            display: none;
+        }
+
+        #cs-sidebar.cs-mini-active .cs-nav-group-btn,
+        #cs-sidebar.cs-mini-active .cs-sidebar-link,
+        #cs-sidebar.cs-mini-active .cs-logo-area,
+        #cs-sidebar.cs-mini-active .cs-sidebar-footer-content {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+            text-align: center;
+        }
+
+        #cs-sidebar.cs-mini-active .cs-sidebar-submenu {
+            display: none !important;
+        }

@@ -1,0 +1,416 @@
+{% extends 'article/base.html' %}
+{% load blog_tags %}
+{% load static %}
+
+{% block header %}
+    <title>搜索结果: {{ query }} | {{ SITE_NAME }}</title>
+    <meta name="description" content="关于 {{ query }} 的搜索结果 - {{ SITE_SEO_DESCRIPTION }}"/>
+    <meta name="keywords" content="{{ query }}, {{ SITE_KEYWORDS }}"/>
+    <meta property="og:type" content="blog"/>
+    <meta property="og:title" content="搜索结果 | {{ SITE_NAME }}"/>
+    <meta property="og:url" content="{{ SITE_BASE_URL }}/search/?q={{ query }}"/>
+    <meta property="og:site_name" content="{{ SITE_NAME }}"/>
+{% endblock %}
+
+{% block content %}
+    {# 核心容器：增加垂直间距，让各个板块呼吸感更强 #}
+    <div class="w-full space-y-8">
+
+        {# --- 1. 头部状态：引入渐变色文字和装饰性图标 --- #}
+        {% if articles %}
+            <div class="relative bg-white rounded-2xl p-6 border border-gray-100 shadow-sm overflow-hidden group">
+                {# 背景装饰：右侧半透明的大图标 #}
+                <div class="absolute -right-6 -top-6 text-gray-50 opacity-50 transform rotate-12 group-hover:rotate-0 transition-transform duration-700 pointer-events-none">
+                    <svg class="w-40 h-40" fill="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <h1 class="text-3xl font-extrabold tracking-tight text-gray-900">
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">
+                                搜索结果
+                            </span>
+                        </h1>
+                        <p class="mt-2 text-gray-500">
+                            关于 <span class="font-bold text-gray-800 border-b-2 border-indigo-200 px-1">“{{ keyword }}”</span> 的内容
+                        </p>
+                    </div>
+
+                    {# 计数胶囊：更鲜艳的样式 #}
+                    <div class="flex items-center">
+                        <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 shadow-sm ring-2 ring-white">
+                            <svg class="w-3 h-3 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            找到 {{ total }} 篇
+                        </span>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {# --- 2. 搜索结果列表 --- #}
+        {% if articles %}
+            <div class="grid gap-6">
+                {% for article in articles %}
+                    {# 卡片设计：增加 hover 时的上浮效果和彩色阴影 #}
+                    <article class="group relative bg-white rounded-2xl p-6 border border-gray-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:border-indigo-100">
+
+                        {# 左侧装饰条：改为渐变色 #}
+                        <div class="absolute left-0 top-6 bottom-6 w-1 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-r opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                        {# 内容区域 #}
+                        <div class="prose prose-indigo prose-lg max-w-none group-hover:text-gray-900 transition-colors pl-2">
+                            {% load_article_detail article True user %}
+                        </div>
+
+                        {# 右下角跳转箭头：更有动感 #}
+                        <div class="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transform translate-x-4 group-hover:translate-x-0 transition-all duration-300">
+                            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-full">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            {# --- 3. 分页逻辑 --- #}
+            {% if pages > 1 %}
+                <div class="mt-12 flex items-center justify-center gap-4">
+                    {# 上一页 #}
+                    {% if page > 1 %}
+                        {# 移除了 &type= 参数 #}
+                        <a href="?q={{ keyword }}&page={{ page|add:-1 }}{% if filters.category %}&category={{ filters.category }}{% endif %}{% if filters.author %}&author={{ filters.author }}{% endif %}"
+                           class="flex items-center justify-center w-11 h-11 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 hover:shadow-md transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                        </a>
+                    {% endif %}
+
+                    {# 页码：加粗并增加背景 #}
+                    <span class="px-4 py-1 rounded-full bg-gray-100 text-sm font-bold text-gray-600 tracking-wide border border-gray-200">
+                        {{ page }} <span class="text-gray-400 mx-1">/</span> {{ pages }}
+                    </span>
+
+                    {# 下一页 #}
+                    {% if page < pages %}
+                        {# 移除了 &type= 参数 #}
+                        <a href="?q={{ keyword }}&page={{ page|add:1 }}{% if filters.category %}&category={{ filters.category }}{% endif %}{% if filters.author %}&author={{ filters.author }}{% endif %}"
+                           class="flex items-center justify-center w-11 h-11 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 hover:shadow-md transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+        {# --- 4. 空状态 (大幅美化：垂直居中 + 搜索建议 + 自定义筛选Dropdown) --- #}
+        {% else %}
+            {# 修改容器：移除 overflow-hidden，增加 flex 居中属性 #}
+            <div class="relative min-h-[60vh] flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-gray-100 shadow-sm isolate">
+
+                {# 背景装饰 Blob (单独封装在 overflow-hidden 的层里，防止下拉框被切掉) #}
+                <div class="absolute inset-0 overflow-hidden rounded-3xl -z-10 pointer-events-none">
+                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+                    <div class="absolute top-0 right-1/3 w-64 h-64 bg-purple-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+                </div>
+
+                <div class="relative z-10 w-full">
+                    {# 插画：使用更柔和的颜色背景 #}
+                    <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-indigo-50 to-purple-50 mb-6 shadow-inner">
+                        <svg class="w-10 h-10 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 7v3m0 0v3m0-3h3m-3 0H7" class="text-purple-300 opacity-70"></path>
+                        </svg>
+                    </div>
+
+                    <h2 class="text-2xl font-bold text-gray-900 mb-2">
+                        没有找到相关结果
+                    </h2>
+                    <p class="text-gray-500 mb-10 max-w-md mx-auto text-base">
+                        抱歉，关于 “<span class="text-indigo-600 font-semibold">{{ keyword }}</span>” 的内容似乎藏起来了。<br>
+                        试试其他关键词，或者看看下面的热门话题？
+                    </p>
+
+                    {# 搜索框区域容器 #}
+                    <div class="max-w-xl mx-auto px-4 relative">
+
+                        {# 搜索表单：使用自定义 Dropdown 替代原生 Select #}
+                        <form method="get" action="/esearch/" class="relative group z-50" id="main-search-form">
+                            {# 外层容器：胶囊形状，处理聚焦样式 #}
+                            {# 关键：input 使用 focus:outline-none focus:ring-0 去除黑边，改为外层 div 的 focus-within 样式 #}
+                            <div class="relative flex items-center w-full bg-white border border-gray-200 rounded-full shadow-lg shadow-indigo-500/5 transition-all duration-300 focus-within:shadow-xl focus-within:shadow-indigo-500/10 focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-100">
+
+                                {# === 自定义左侧筛选 Dropdown === #}
+                                <div class="relative" id="search-type-wrapper">
+                                    {# 核心修复 1：移除 name="type"，防止提交 type 参数 #}
+                                    {# 核心修复 2：Value 根据 request.GET.category/author 自动判断，保持状态 #}
+                                    <input type="hidden" id="search-type-input" value="{% if request.GET.category %}category{% elif request.GET.author %}author{% else %}fulltext{% endif %}">
+
+                                    {# 触发按钮：Label 同样根据 GET 参数显示 #}
+                                    <button type="button" id="search-type-btn" class="flex items-center h-full pl-5 pr-4 border-r border-gray-100 hover:bg-gray-50 rounded-l-full transition-colors group/btn outline-none">
+                                        <span id="search-type-label" class="text-sm font-bold text-gray-600 group-hover/btn:text-indigo-600">
+                                            {% if request.GET.category %}分类{% elif request.GET.author %}作者{% else %}全文{% endif %}
+                                        </span>
+                                        <svg class="w-3 h-3 ml-2 text-gray-400 group-hover/btn:text-indigo-500 transition-transform duration-200" id="search-type-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                    </button>
+
+                                    {# 下拉菜单 (绝对定位) #}
+                                    <div id="search-type-menu" class="hidden absolute top-full left-0 mt-2 w-32 bg-white rounded-xl border border-gray-100 shadow-xl py-1 overflow-hidden z-50 origin-top-left transition-all duration-200 transform scale-95 opacity-0">
+                                        <div class="px-1 space-y-0.5">
+                                            <button type="button" class="w-full text-left px-4 py-2 text-sm text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors font-medium flex items-center" onclick="selectSearchType('fulltext', '全文')">
+                                                <svg class="w-4 h-4 mr-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                全文
+                                            </button>
+                                            <button type="button" class="w-full text-left px-4 py-2 text-sm text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors font-medium flex items-center" onclick="selectSearchType('category', '分类')">
+                                                <svg class="w-4 h-4 mr-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                                                分类
+                                            </button>
+                                            <button type="button" class="w-full text-left px-4 py-2 text-sm text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors font-medium flex items-center" onclick="selectSearchType('author', '作者')">
+                                                <svg class="w-4 h-4 mr-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                                作者
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {# 中间：输入框 (name永远是q) #}
+                                <input id="main-search-input" type="search" name="q" value="{{ keyword }}"
+                                       class="w-full py-4 pl-4 pr-14 bg-transparent border-none text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-0 text-base"
+                                       autocomplete="off"
+                                       placeholder="输入关键词..." required>
+
+                                {# 右侧：搜索按钮 (渐变色背景) #}
+                                <button type="submit" class="absolute right-2 top-2 bottom-2 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-full shadow-md transition-all hover:shadow-lg flex items-center justify-center transform hover:scale-105 active:scale-95">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                </button>
+                            </div>
+
+                            {# 搜索建议下拉列表 #}
+                            <ul id="main-search-suggestions" class="hidden absolute top-full left-0 right-0 mt-3 bg-white/95 backdrop-blur-md rounded-2xl border border-gray-100 shadow-xl z-40 overflow-hidden text-left py-2">
+                                {# JS 将在这里填充 li #}
+                            </ul>
+                        </form>
+
+                        {# 底部扩展：热门搜索推荐 (彩色标签) #}
+                        <div class="mt-8">
+                            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">热门搜索推荐</p>
+                            <div class="flex flex-wrap justify-center gap-3">
+                                {% if sidebar_tags %}
+                                    {% for tag, count, size in sidebar_tags|slice:":6" %}
+                                        {# 随机颜色样式的简单模拟：这里我们统一用一种好看的样式，配合hover变色 #}
+                                        <a href="{{ tag.get_absolute_url }}" class="px-4 py-1.5 bg-white border border-gray-200 rounded-full text-sm font-medium text-gray-600 transition-all hover:text-white hover:border-transparent hover:bg-gradient-to-r hover:from-indigo-500 hover:to-purple-500 hover:shadow-md">
+                                            {{ tag.name }}
+                                        </a>
+                                    {% endfor %}
+                                {% else %}
+                                    {# 兜底数据 #}
+                                    <a href="/esearch/?q=Python" class="px-4 py-1.5 bg-white border border-gray-200 rounded-full text-sm font-medium text-gray-600 transition-all hover:text-white hover:border-transparent hover:bg-gradient-to-r hover:from-indigo-500 hover:to-purple-500 hover:shadow-md">Python</a>
+                                    <a href="/esearch/?q=Django" class="px-4 py-1.5 bg-white border border-gray-200 rounded-full text-sm font-medium text-gray-600 transition-all hover:text-white hover:border-transparent hover:bg-gradient-to-r hover:from-indigo-500 hover:to-purple-500 hover:shadow-md">Django</a>
+                                    <a href="/esearch/?q=Web" class="px-4 py-1.5 bg-white border border-gray-200 rounded-full text-sm font-medium text-gray-600 transition-all hover:text-white hover:border-transparent hover:bg-gradient-to-r hover:from-indigo-500 hover:to-purple-500 hover:shadow-md">Web开发</a>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            {# 针对中间搜索框 + Dropdown 切换的 JS 逻辑 #}
+            <script>
+                // 1. Dropdown 切换逻辑
+
+                function toggleSearchTypeMenu() {
+                    const menu = document.getElementById('search-type-menu');
+                    const arrow = document.getElementById('search-type-arrow');
+
+                    if (menu.classList.contains('hidden')) {
+                        menu.classList.remove('hidden');
+                        setTimeout(() => {
+                            menu.classList.remove('opacity-0', 'scale-95');
+                            menu.classList.add('opacity-100', 'scale-100');
+                        }, 10);
+                        arrow.style.transform = 'rotate(180deg)';
+                    } else {
+                        closeSearchTypeMenu();
+                    }
+                }
+
+                function closeSearchTypeMenu() {
+                    const menu = document.getElementById('search-type-menu');
+                    const arrow = document.getElementById('search-type-arrow');
+
+                    menu.classList.remove('opacity-100', 'scale-100');
+                    menu.classList.add('opacity-0', 'scale-95');
+                    arrow.style.transform = 'rotate(0deg)';
+
+                    setTimeout(() => {
+                        menu.classList.add('hidden');
+                    }, 200);
+                }
+
+                function selectSearchType(value, label) {
+                    // Update type value
+                    document.getElementById('search-type-input').value = value;
+                    document.getElementById('search-type-label').textContent = label;
+
+                    // 修正：删除修改 mainInput.name 的逻辑，确保 q 永远存在
+
+                    closeSearchTypeMenu();
+
+                    // 切换类型后，如果输入框有值，立即刷新建议
+                    const mainInput = document.getElementById('main-search-input');
+                    if (mainInput && mainInput.value.trim().length > 0) {
+                        mainInput.dispatchEvent(new Event('input'));
+                    }
+                }
+
+                document.addEventListener('DOMContentLoaded', function() {
+                    // 修正：删除初始化 mainInput.name 的逻辑，确保 q 永远存在
+
+                    // 绑定下拉按钮点击事件
+                    const btn = document.getElementById('search-type-btn');
+                    if(btn) {
+                        btn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            toggleSearchTypeMenu();
+                        });
+                    }
+
+                    // 点击外部关闭下拉菜单
+                    document.addEventListener('click', function(e) {
+                        const wrapper = document.getElementById('search-type-wrapper');
+                        if (wrapper && !wrapper.contains(e.target)) {
+                            closeSearchTypeMenu();
+                        }
+                    });
+
+                    // === 核心修复：表单提交时，动态注入参数 ===
+                    const form = document.getElementById('main-search-form');
+                    if(form) {
+                        form.addEventListener('submit', function(e) {
+                            const type = document.getElementById('search-type-input').value;
+                            const mainValue = document.getElementById('main-search-input').value;
+
+                            // 清除旧的动态参数（防止重复提交）
+                            const oldDynamic = form.querySelectorAll('.dynamic-param');
+                            oldDynamic.forEach(el => el.remove());
+
+                            // 如果不是全文搜索，则注入对应的 category=xxx 或 author=xxx 参数
+                            if (type === 'category' || type === 'author') {
+                                const hidden = document.createElement('input');
+                                hidden.type = 'hidden';
+                                hidden.className = 'dynamic-param';
+                                hidden.name = type; // category 或 author
+                                hidden.value = mainValue;
+                                form.appendChild(hidden);
+                            }
+                            // 如果是 fulltext，则什么都不做，只提交默认的 q 参数
+                        });
+                    }
+
+                    // --- 搜索建议逻辑 (增加 type 参数) ---
+                    const mainInput = document.getElementById('main-search-input');
+                    const suggestionsBox = document.getElementById('main-search-suggestions');
+
+                    if (!mainInput || !suggestionsBox) return;
+
+                    let debounceTimer;
+
+                    mainInput.addEventListener('input', function(e) {
+                        const query = e.target.value.trim();
+                        // 获取当前选中的类型
+                        const searchType = document.getElementById('search-type-input').value;
+
+                        clearTimeout(debounceTimer);
+
+                        if (query.length < 1) {
+                            suggestionsBox.classList.add('hidden');
+                            return;
+                        }
+
+                        debounceTimer = setTimeout(() => {
+                            // fetch 增加 &type= 参数，让后端知道在哪个字段里提供建议
+                            fetch(`/esuggest/?q=${encodeURIComponent(query)}`)
+                                .then(response => response.json())
+                                .then(data => {
+                                    suggestionsBox.innerHTML = '';
+
+                                    if (data.suggestions && data.suggestions.length > 0) {
+                                        const uniqueSuggestions = [...new Set(data.suggestions)];
+
+                                        uniqueSuggestions.forEach(item => {
+                                            const li = document.createElement('li');
+                                            li.className = 'px-5 py-2.5 flex items-center cursor-pointer hover:bg-indigo-50 transition-colors group';
+                                            li.innerHTML = `
+                                                <svg class="w-4 h-4 text-gray-400 mr-3 group-hover:text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                                <span class="text-gray-700 group-hover:text-indigo-700 font-medium">${item}</span>
+                                            `;
+
+                                            li.addEventListener('click', function() {
+                                                mainInput.value = item;
+                                                suggestionsBox.classList.add('hidden');
+                                                // 点击建议项后直接提交表单
+                                                // 由于我们绑定了 submit 事件监听器，动态参数注入也会生效
+                                                if (form.requestSubmit) {
+                                                    form.requestSubmit();
+                                                } else {
+                                                    // 兼容处理
+                                                    const type = document.getElementById('search-type-input').value;
+                                                    const oldDynamic = form.querySelectorAll('.dynamic-param');
+                                                    oldDynamic.forEach(el => el.remove());
+                                                    if (type === 'category' || type === 'author') {
+                                                        const hidden = document.createElement('input');
+                                                        hidden.type = 'hidden';
+                                                        hidden.className = 'dynamic-param';
+                                                        hidden.name = type;
+                                                        hidden.value = item;
+                                                        form.appendChild(hidden);
+                                                    }
+                                                    form.submit();
+                                                }
+                                            });
+
+                                            suggestionsBox.appendChild(li);
+                                        });
+
+                                        suggestionsBox.classList.remove('hidden');
+                                    } else {
+                                        suggestionsBox.classList.add('hidden');
+                                    }
+                                })
+                                .catch(err => {
+                                    console.error('Suggest error:', err);
+                                    suggestionsBox.classList.add('hidden');
+                                });
+                        }, 200);
+                    });
+
+                    document.addEventListener('click', function(e) {
+                        if (!mainInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+                            suggestionsBox.classList.add('hidden');
+                        }
+                    });
+                });
+            </script>
+        {% endif %}
+    </div>
+
+    {# 补充 Blob 动画样式 #}
+    <style>
+        @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .animate-blob {
+            animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+            animation-delay: 2s;
+        }
+    </style>
+{% endblock %}
+
+{% block sidebar %}
+    <div id="secondary" class="mt-10 md:mt-0 md:pl-8">
+        {% load_sidebar request.user linktype %}
+    </div>
+{% endblock %}

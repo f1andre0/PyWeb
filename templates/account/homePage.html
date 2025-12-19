@@ -1,0 +1,561 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI职造师 | 职场数据罗盘</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/"></script>
+
+    <!-- ECharts -->
+    <script src="{% static 'js/externalReferences/echarts@5_4_3.js' %}"></script>
+
+    <!-- Three.js -->
+    <script src="{% static 'js/externalReferences/Three.js' %}"></script>
+
+    <!-- GSAP Animation -->
+    <script src="{% static 'js/externalReferences/gspa@3_12_2.js' %}"></script>
+    <script src="{% static 'js/externalReferences/ScrollTrigger@3_12_2.js' %}"></script>
+
+    <!-- Lucide Icons -->
+    <script src="{% static 'js/externalReferences/lucide.js' %}"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="shortcut icon" href="/static/picture/logo.svg" type="image/x-icon">
+
+    <link href="{% static 'css/account/homepage.css' %}" rel="stylesheet">
+
+</head>
+
+<body class="antialiased relative">
+
+    <!-- 全局背景装饰 -->
+    <div class="absolute inset-0 bg-grid-pattern -z-20 opacity-60 h-[800px]"></div>
+
+    <!-- 导航栏 -->
+    <nav class="fixed w-full z-50 top-0 bg-white/80 backdrop-blur-md border-b border-slate-200 transition-all duration-300"
+        id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-3 group cursor-pointer">
+                    <div class="w-10 h-10 relative group-hover:scale-105 transition-transform duration-300">
+                        <img src="{% static 'picture/logo.svg' %}">
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-800">AI<span
+                            class="text-brand-600">职造师</span></span>
+                </div>
+
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#features"
+                        class="text-slate-600 hover:text-brand-600 font-medium transition-colors">功能概览</a>
+                    <a href="#workflow"
+                        class="text-slate-600 hover:text-brand-600 font-medium transition-colors">使用流程</a>
+                    <a href="#demo" class="text-slate-600 hover:text-brand-600 font-medium transition-colors">数据洞察</a>
+                    <a href="#contact"
+                        class="text-slate-600 hover:text-brand-600 font-medium transition-colors">联系我们</a>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <button id="btn-login-nav"
+                        class="text-slate-600 hover:text-brand-600 font-medium text-sm hidden sm:block transition-colors">登录</button>
+                    <button id="btn-register-nav"
+                        class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-all shadow-lg shadow-slate-900/20 hover:shadow-xl">
+                        免费注册
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero 区域 -->
+    <section
+        class="relative pt-32 pb-24 lg:pt-44 lg:pb-32 overflow-hidden bg-gradient-to-b from-transparent to-slate-50/50">
+        <!-- Hero 背景装饰光晕 -->
+        <div
+            class="absolute top-0 right-0 w-[800px] h-[800px] bg-blue-100/40 rounded-full blur-3xl -z-10 translate-x-1/3 -translate-y-1/4">
+        </div>
+        <div
+            class="absolute top-40 left-0 w-[600px] h-[600px] bg-purple-100/40 rounded-full blur-3xl -z-10 -translate-x-1/3">
+        </div>
+
+        <!-- ==================== 漂浮的技能云 (增强版) ==================== -->
+        <!-- 左侧群组 -->
+        <div class="absolute top-24 left-4 floating-tag animate-float text-brand-600 border-brand-100">Python</div>
+        <div class="absolute top-36 left-16 floating-tag animate-float-slow text-slate-500">Linux</div>
+        <div class="absolute bottom-48 left-8 floating-tag animate-float text-purple-600 border-purple-100">React</div>
+        <div class="absolute bottom-24 left-20 floating-tag animate-float-slow text-slate-500">Git</div>
+        <div class="absolute bottom-10 left-10 floating-tag animate-float text-slate-500">Kubernetes</div>
+        <div class="absolute top-52 left-[12%] floating-tag animate-float-slow text-slate-600">GoLang</div>
+        <div class="absolute bottom-[30%] left-[2%] floating-tag animate-float text-indigo-500">Redis</div>
+                <div class="absolute top-[60%] right-[5%] floating-tag animate-float text-red-500">Swift</div>
+        <div class="absolute bottom-[20%] right-[15%] floating-tag animate-float-slow text-purple-500">Kotlin</div>
+        <div class="absolute top-[35%] right-[18%] floating-tag animate-float text-blue-600">C++</div>
+    <div class="absolute top-64 left-[5%] floating-tag animate-float text-pink-500">Pandas</div>
+        <div class="absolute top-[45%] left-[2%] floating-tag animate-float-slow text-orange-500">Spark</div>
+        <div class="absolute bottom-[15%] left-[15%] floating-tag animate-float text-blue-500">Flutter</div>
+        <div class="absolute top-[15%] left-[22%] floating-tag animate-float-slow text-cyan-600">Hadoop</div>
+
+        <!-- 右侧群组 -->
+        <div class="absolute top-28 right-6 floating-tag animate-float-slow text-cyan-600 border-cyan-100">Java</div>
+        <div class="absolute top-44 right-20 floating-tag animate-float text-slate-500">MySQL</div>
+        <div class="absolute bottom-36 right-8 floating-tag animate-float text-indigo-600 border-indigo-100">Vue.js
+        </div>
+        <div class="absolute bottom-16 right-24 floating-tag animate-float-slow text-slate-500">Docker</div>
+        <div class="absolute top-56 right-[12%] floating-tag animate-float-slow text-emerald-600 border-emerald-100">AI
+            算法</div>
+        <div class="absolute top-[15%] right-[30%] floating-tag animate-float text-blue-500">Spring</div>
+        <div class="absolute bottom-[45%] right-[2%] floating-tag animate-float-slow text-pink-500">GraphQL</div>
+                <div class="absolute top-[12%] left-[60%] floating-tag animate-float-slow text-purple-400 opacity-70">Figma</div>
+        <div class="absolute bottom-[12%] right-[45%] floating-tag animate-float text-blue-500 opacity-70">Jira</div>
+        <div class="absolute top-[5%] left-[10%] floating-tag animate-float-slow text-green-500">MongoDB</div>
+        <div class="absolute bottom-[5%] right-[10%] floating-tag animate-float text-yellow-600">Scrum</div>
+        <div class="absolute top-[40%] right-[40%] floating-tag animate-float-slow text-indigo-400">NoSQL</div>
+        <!-- 中间穿插 (小心避开主内容) -->
+        <div
+            class="absolute top-20 left-1/2 -translate-x-1/2 floating-tag animate-float-slow text-orange-500 border-orange-100 opacity-90">
+            TensorFlow</div>
+        <div
+            class="absolute bottom-4 left-1/2 -translate-x-1/2 floating-tag animate-float text-emerald-600 border-emerald-100">
+            Machine Learning</div>
+        <div class="absolute top-[18%] left-[40%] floating-tag animate-float-slow text-gray-500 opacity-60">Nginx</div>
+        <div class="absolute bottom-[15%] right-[35%] floating-tag animate-float text-gray-500 opacity-60">AWS</div>
+
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
+
+                <!-- 左侧：文案 + 薪资模拟器 -->
+                <div class="space-y-8 relative fade-in-up">
+                    <div
+                        class="inline-flex items-center px-3 py-1 rounded-full bg-white border border-slate-200 shadow-sm text-brand-600 text-xs font-bold uppercase tracking-wide">
+                        <span class="w-2 h-2 rounded-full bg-brand-600 mr-2 animate-pulse"></span>
+                        V2.0 全新上线 · 数据驱动求职
+                    </div>
+                    <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
+                        让每一次职业选择<br />
+                        <span
+                            class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-500">都由数据领航</span>
+                    </h1>
+                    <p class="text-lg text-slate-500 leading-relaxed max-w-xl">
+                        不再盲目投递。我们聚合全网 <strong>10W+</strong> 真实岗位数据，为您提供精准的薪资评估、行业热度分析与个性化岗位推荐。
+                    </p>
+
+                    <!-- 薪资模拟器 -->
+                    <div
+                        class="bg-white/80 backdrop-blur-md p-6 rounded-2xl shadow-lg border border-slate-200 w-full max-w-md hover:shadow-xl transition-shadow duration-300 relative z-30">
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                                <i data-lucide="calculator" class="w-4 h-4 text-brand-500"></i>
+                                预期薪资模拟器
+                            </span>
+                            <span class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded">基于北京数据</span>
+                        </div>
+                        <div class="space-y-6">
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <label class="text-xs font-medium text-slate-500">工作经验 (年)</label>
+                                    <span id="exp-val" class="text-sm font-bold text-brand-600">3 年</span>
+                                </div>
+                                <input type="range" min="0" max="10" value="3" class="w-full" id="exp-slider">
+                            </div>
+                            <div
+                                class="flex items-center justify-between p-4 bg-brand-50 rounded-xl border border-brand-100">
+                                <div>
+                                    <div class="text-xs text-slate-500 mb-1">预估月薪范围</div>
+                                    <div class="text-2xl font-bold text-slate-900">
+                                        ¥<span id="salary-val">18,500</span>
+                                    </div>
+                                </div>
+                                <button
+                                    class="w-10 h-10 rounded-full bg-brand-600 flex items-center justify-center text-white shadow-lg shadow-brand-500/30 hover:scale-110 transition-transform">
+                                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-4 pt-2">
+
+                        <button id="btn-interface"
+                            class="px-8 py-3.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-semibold transition-all shadow-lg shadow-brand-600/30 flex items-center gap-2 hover:-translate-y-1">
+                            立即体验
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+
+                        <button
+                            class="px-8 py-3.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl font-semibold transition-all hover:bg-slate-50 shadow-sm hover:shadow-md">
+                            观看演示视频
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- 右侧：仪表盘 -->
+                <div class="relative lg:h-[600px] flex items-center justify-center z-10 fade-in-up"
+                    style="animation-delay: 0.2s;">
+                    <!-- 背景光晕 -->
+                    <div
+                        class="absolute w-[500px] h-[500px] bg-gradient-to-tr from-brand-100 to-purple-100 rounded-full blur-3xl -z-10 animate-pulse">
+                    </div>
+
+                    <!-- 主卡片：就业趋势仪表盘 -->
+                    <div
+                        class="bg-white p-6 rounded-3xl shadow-2xl border border-slate-100 w-full max-w-lg relative animate-float z-30">
+                        <div class="flex items-center justify-between mb-6 border-b border-slate-100 pb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-400"></div>
+                            </div>
+                            <div class="text-xs font-medium text-slate-400">就业趋势仪表盘</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="p-4 bg-slate-50 rounded-2xl">
+                                <div class="text-xs text-slate-500 mb-1">本周新增岗位</div>
+                                <div class="text-xl font-bold text-slate-900 flex items-end gap-2">
+                                    2,450
+                                    <span
+                                        class="text-xs text-green-600 bg-green-100 px-1.5 py-0.5 rounded flex items-center">
+                                        <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i> 12%
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-slate-50 rounded-2xl">
+                                <div class="text-xs text-slate-500 mb-1">平均薪资涨幅</div>
+                                <div class="text-xl font-bold text-slate-900 flex items-end gap-2">
+                                    5.8%
+                                    <span class="text-xs text-brand-600 bg-brand-100 px-1.5 py-0.5 rounded">YoY</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 迷你图表 -->
+                        <div id="heroChart" class="w-full h-48"></div>
+
+                        <!-- ================= 额外的漂浮数据卡片 (新增) ================= -->
+
+                        <!-- 1. 匹配成功 (原位置微调) -->
+                        <div class="absolute -right-6 -bottom-6 bg-white p-3 rounded-2xl shadow-soft border border-slate-50 flex items-center gap-3 animate-float z-40"
+                            style="animation-delay: 1.5s;">
+                            <div
+                                class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500 uppercase tracking-wide">Match</div>
+                                <div class="text-sm font-bold text-slate-800">Java 高级工程师</div>
+                            </div>
+                        </div>
+
+                        <!-- 2. 急缺岗位 (左侧中部) -->
+                        <div class="absolute -left-10 top-1/2 bg-white p-3 rounded-2xl shadow-soft border border-slate-50 flex items-center gap-3 animate-float-slow z-40"
+                            style="animation-delay: 0.5s;">
+                            <div
+                                class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-500">
+                                <i data-lucide="flame" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500 uppercase tracking-wide">Hot Job</div>
+                                <div class="text-sm font-bold text-slate-800">AI 算法专家</div>
+                            </div>
+                        </div>
+
+                        <!-- 3. 薪资涨幅 (右上角) -->
+                        <div class="absolute -right-4 -top-8 bg-white p-3 rounded-2xl shadow-soft border border-slate-50 flex items-center gap-3 animate-float-reverse z-40"
+                            style="animation-delay: 2.5s;">
+                            <div
+                                class="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-600">
+                                <i data-lucide="trending-up" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500 uppercase tracking-wide">Trend</div>
+                                <div class="text-sm font-bold text-slate-800">薪资 +15%</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 核心功能 -->
+    <section id="features" class="py-24 bg-white border-y border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16 fade-in-section">
+                <h2 class="text-3xl font-bold text-slate-900 mb-4">全方位洞察您的职业未来</h2>
+                <p class="text-slate-500 text-lg">我们提供结构化的数据服务，从宏观行业到微观岗位，层层递进。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div
+                    class="feature-card group p-8 bg-slate-50 rounded-3xl hover:bg-white hover:shadow-soft transition-all duration-300 border border-transparent hover:border-slate-100 opacity-0 transform translate-y-8">
+                    <div
+                        class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-brand-600 mb-6 group-hover:scale-110 transition-transform">
+                        <i data-lucide="trending-up" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">宏观趋势追踪</h3>
+                    <p class="text-slate-500 leading-relaxed">
+                        通过对海量招聘信息的自然语言处理，提取关键词，分析行业兴衰周期，帮您避开红海。
+                    </p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div
+                    class="feature-card group p-8 bg-slate-50 rounded-3xl hover:bg-white hover:shadow-soft transition-all duration-300 border border-transparent hover:border-slate-100 opacity-0 transform translate-y-8">
+                    <div
+                        class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-purple-600 mb-6 group-hover:scale-110 transition-transform">
+                        <i data-lucide="layers" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">薪资结构拆解</h3>
+                    <p class="text-slate-500 leading-relaxed">
+                        不仅看平均数。我们解构底薪、绩效与期权，还原最真实的薪资构成模型，让谈薪更有底气。
+                    </p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div
+                    class="feature-card group p-8 bg-slate-50 rounded-3xl hover:bg-white hover:shadow-soft transition-all duration-300 border border-transparent hover:border-slate-100 opacity-0 transform translate-y-8">
+                    <div
+                        class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-cyan-600 mb-6 group-hover:scale-110 transition-transform">
+                        <i data-lucide="target" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">智能岗位匹配</h3>
+                    <p class="text-slate-500 leading-relaxed">
+                        基于您的技能树，计算与目标岗位的契合度概率，并推荐高匹配度的职位机会。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 使用流程 -->
+    <section id="workflow" class="py-24 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 fade-in-section">
+                <h2 class="text-3xl font-bold text-slate-900">简单三步，掌握先机</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+                <div class="hidden md:block absolute top-12 left-1/6 right-1/6 h-0.5 bg-slate-200 -z-10"></div>
+
+                <div class="workflow-step text-center group hover-lift p-6 opacity-0 transform translate-y-8">
+                    <div
+                        class="w-24 h-24 mx-auto bg-white rounded-full shadow-card flex items-center justify-center mb-6 relative z-10 border-4 border-slate-50">
+                        <span
+                            class="absolute -top-2 -right-2 w-8 h-8 bg-brand-600 text-white rounded-full flex items-center justify-center font-bold text-sm shadow-lg">1</span>
+                        <i data-lucide="search" class="w-10 h-10 text-brand-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">搜索与筛选</h3>
+                    <p class="text-slate-500 text-sm">输入职位关键词，配合多维过滤器快速锁定目标。</p>
+                </div>
+
+                <div class="workflow-step text-center group hover-lift p-6 opacity-0 transform translate-y-8">
+                    <div
+                        class="w-24 h-24 mx-auto bg-white rounded-full shadow-card flex items-center justify-center mb-6 relative z-10 border-4 border-slate-50">
+                        <span
+                            class="absolute -top-2 -right-2 w-8 h-8 bg-brand-600 text-white rounded-full flex items-center justify-center font-bold text-sm shadow-lg">2</span>
+                        <i data-lucide="bar-chart-3" class="w-10 h-10 text-brand-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">可视分析</h3>
+                    <p class="text-slate-500 text-sm">系统自动生成薪资分布图及技能热词云。</p>
+                </div>
+
+                <div class="workflow-step text-center group hover-lift p-6 opacity-0 transform translate-y-8">
+                    <div
+                        class="w-24 h-24 mx-auto bg-white rounded-full shadow-card flex items-center justify-center mb-6 relative z-10 border-4 border-slate-50">
+                        <span
+                            class="absolute -top-2 -right-2 w-8 h-8 bg-brand-600 text-white rounded-full flex items-center justify-center font-bold text-sm shadow-lg">3</span>
+                        <i data-lucide="file-check" class="w-10 h-10 text-brand-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">报告与推荐</h3>
+                    <p class="text-slate-500 text-sm">一键导出报告，并获取智能推荐职位。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 深度交互演示区 -->
+    <section id="demo" class="py-24 bg-white relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- 控制面板 -->
+                <div class="lg:col-span-1 space-y-6">
+                    <h2 class="text-3xl font-bold text-slate-900">交互式数据洞察</h2>
+                    <p class="text-slate-500">
+                        这里的每一个点击，都能为您展示真实的行业脉搏。
+                    </p>
+
+                    <!-- 岗位选择 -->
+                    <div class="bg-white rounded-2xl shadow-card border border-slate-100 p-6">
+                        <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">热门岗位</h4>
+                        <div class="space-y-2">
+                            <button onclick="updateChartData('frontend')"
+                                class="role-btn w-full text-left px-4 py-3 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 font-medium flex justify-between items-center transition-all">
+                                前端开发
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="updateChartData('backend')"
+                                class="role-btn w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-slate-600 border border-transparent font-medium flex justify-between items-center transition-all">
+                                后端开发
+                                <i data-lucide="chevron-right" class="w-4 h-4 opacity-0"></i>
+                            </button>
+                            <button onclick="updateChartData('product')"
+                                class="role-btn w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-slate-600 border border-transparent font-medium flex justify-between items-center transition-all">
+                                产品经理
+                                <i data-lucide="chevron-right" class="w-4 h-4 opacity-0"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 地区筛选 -->
+                    <div class="bg-white rounded-2xl shadow-card border border-slate-100 p-6">
+                        <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">地区筛选</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="filterCity('bj', this)"
+                                class="city-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition-colors shadow-md">北京</button>
+                            <button onclick="filterCity('sh', this)"
+                                class="city-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">上海</button>
+                            <button onclick="filterCity('sz', this)"
+                                class="city-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">深圳</button>
+                            <button onclick="filterCity('hz', this)"
+                                class="city-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">杭州</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 图表/3D展示区 -->
+                <div class="lg:col-span-2">
+                    <!--
+                         修复：使用相对定位的 flex 容器作为父级。
+                         2D 和 3D 容器都绝对定位在其中，共享空间。
+                         标题栏独立在上方。
+                    -->
+                    <div class="bg-white rounded-3xl shadow-soft border border-slate-100 p-8 h-full flex flex-col">
+                        <!-- 标题栏 (固定高度) -->
+                        <div class="flex justify-between items-center mb-6 flex-shrink-0 z-20 relative">
+                            <div>
+                                <h3 id="chart-title" class="text-xl font-bold text-slate-900">前端开发 - 薪资与需求趋势</h3>
+                                <p id="chart-subtitle" class="text-sm text-slate-400 mt-1">数据来源：过去 6 个月 / 北京地区</p>
+                            </div>
+                            <div class="flex bg-slate-100 rounded-lg p-1 gap-1">
+                                <button onclick="switchView('2d', this)"
+                                    class="view-toggle-btn active px-3 py-1.5 text-xs font-semibold rounded-md border border-transparent text-slate-600 hover:text-brand-600 transition-all">
+                                    <i data-lucide="bar-chart-2" class="w-4 h-4 inline mr-1"></i>趋势图表
+                                </button>
+                                <button onclick="switchView('3d', this)"
+                                    class="view-toggle-btn px-3 py-1.5 text-xs font-semibold rounded-md border border-transparent text-slate-600 hover:text-brand-600 transition-all">
+                                    <i data-lucide="box" class="w-4 h-4 inline mr-1"></i>3D 技能宇宙
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 内容区域 (充满剩余空间) -->
+                        <div class="relative flex-grow w-full min-h-[400px]">
+                            <!-- 2D Chart -->
+                            <div id="interactiveChart"
+                                class="absolute inset-0 w-full h-full transition-opacity duration-300 z-10"></div>
+
+                            <!-- 3D Container -->
+                            <div id="three-canvas-container"
+                                class="absolute inset-0 w-full h-full opacity-0 pointer-events-none transition-opacity duration-300 z-20 rounded-2xl overflow-hidden">
+                                <div
+                                    class="absolute top-4 left-4 z-10 bg-black/50 backdrop-blur px-3 py-1 rounded-full text-xs text-white border border-white/20 pointer-events-none select-none">
+                                    <i data-lucide="mouse-pointer-2" class="w-3 h-3 inline mr-1"></i> 拖动旋转 · 滚轮缩放
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 联系我们 -->
+    <section id="contact" class="py-24 bg-slate-900 text-white relative overflow-hidden">
+        <div
+            class="absolute top-0 right-0 w-[600px] h-[600px] bg-brand-600/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3">
+        </div>
+        <div
+            class="absolute bottom-0 left-0 w-[600px] h-[600px] bg-purple-600/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/3">
+        </div>
+
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <h2 class="text-3xl md:text-4xl font-bold mb-6">加入我们的开发者社区</h2>
+            <p class="text-slate-400 text-lg mb-10 leading-relaxed max-w-2xl mx-auto">
+                获取最新数据洞察，参与开源项目，与 50,000+ 开发者共同成长。我们会定期分享行业白皮书与技术干货。
+            </p>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="https://github.com" target="_blank"
+                    class="group flex items-center justify-center px-8 py-4 bg-white text-slate-900 rounded-xl font-bold transition-all hover:bg-slate-100 hover:scale-105">
+                    <i data-lucide="github" class="w-5 h-5 mr-2"></i>
+                    关注 GitHub
+                    <span class="ml-2 bg-slate-200 text-xs py-0.5 px-2 rounded-full group-hover:bg-slate-300">12k
+                        Stars</span>
+                </a>
+                <a href="mailto:contact@jobdata.com"
+                    class="flex items-center justify-center px-8 py-4 border border-white/20 text-white rounded-xl font-bold transition-all hover:bg-white/10">
+                    <i data-lucide="mail" class="w-5 h-5 mr-2"></i>
+                    联系团队
+                </a>
+            </div>
+
+            <div class="mt-16 grid grid-cols-3 gap-8 border-t border-white/10 pt-10">
+                <div>
+                    <div class="text-3xl font-bold text-white">100%</div>
+                    <div class="text-sm text-slate-500 mt-1">开源免费</div>
+                </div>
+                <div>
+                    <div class="text-3xl font-bold text-white">24h</div>
+                    <div class="text-sm text-slate-500 mt-1">数据更新</div>
+                </div>
+                <div>
+                    <div class="text-3xl font-bold text-white">4.9</div>
+                    <div class="text-sm text-slate-500 mt-1">用户评分</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 text-slate-400 py-12 border-t border-slate-900">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-sm flex items-center gap-2">
+                <div class="w-6 h-6">
+                    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                        <rect width="40" height="40" rx="10" fill="white" fill-opacity="0.1" />
+                        <path d="M10 28V22" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                        <path d="M17 28V18" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                        <path d="M24 28V14" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                        <path d="M31 28V10" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+                        <path d="M10 22L17 18L24 14L31 10" stroke="#64748b" stroke-width="1.5" />
+                    </svg>
+                </div>
+                © <span id="year"></span> AI职造师
+            </div>
+            <div class="flex gap-8 text-sm">
+                <a href="#" class="hover:text-white transition-colors">隐私政策</a>
+                <a href="#" class="hover:text-white transition-colors">使用条款</a>
+                <a href="#" class="hover:text-white transition-colors">关于我们</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/account/homepage.js' %}"></script>
+    <!-- Scripts -->
+
+
+</body>
+
+</html>

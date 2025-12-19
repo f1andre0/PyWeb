@@ -1,0 +1,165 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 | 舒适体验</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="shortcut icon" href="/static/picture/logo.svg" type="image/x-icon">
+
+<link rel="stylesheet" href="{% static 'css/account/register.css' %}">
+
+</head>
+<body class="min-h-screen w-full flex items-center justify-center p-4 lg:p-8">
+
+    <!-- 背景装饰 -->
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+        <div class="absolute top-[-10%] right-[-10%] w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-float"></div>
+        <div class="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-float-delayed"></div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="login-container w-full max-w-5xl glass-card rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[650px] animate-fade-in-up">
+
+        <!-- 左侧：品牌视觉区 (注册页专用插画) -->
+        <div class="login-left hidden md:flex md:w-5/12 bg-gradient-to-br from-indigo-50 to-purple-50 relative flex-col justify-center items-center p-12 overflow-hidden">
+            <!-- 装饰圆环 -->
+            <div class="absolute bottom-10 left-10 w-24 h-24 border-[12px] border-purple-100 rounded-full opacity-60 animate-float"></div>
+
+            <!-- 核心插画 -->
+            <div class="relative z-10 w-full max-w-xs animate-float-delayed">
+                <!-- 【修改点】更换为动漫风格人物插画 (Anime Style Illustration) -->
+                <!-- 这是一个 Unsplash 上的高质量动漫/数字艺术风格图片，您可以替换为您自己喜欢的任意动漫人物图片 URL -->
+                <img src="https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=1000&auto=format&fit=crop"
+                     alt="Anime Character Illustration"
+                     class="w-full h-auto object-cover rounded-2xl shadow-xl transform -rotate-2 hover:rotate-0 transition-transform duration-500 filter brightness-90 contrast-110">
+
+                <div class="absolute -top-6 -left-6 bg-white p-4 rounded-xl shadow-lg animate-float flex items-center gap-3">
+                    <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-500">欢迎加入</div>
+                        <div class="text-sm font-bold text-gray-800">次元连接中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-12 text-center relative z-10">
+                <h2 class="text-2xl font-bold text-slate-800 mb-3">开启无限可能</h2>
+                <p class="text-slate-500 text-sm px-6">创建一个账号，探索数字化工作流的全新境界。</p>
+            </div>
+        </div>
+
+        <!-- 右侧：注册表单区 -->
+        <div class="login-right w-full md:w-7/12 p-8 md:p-12 lg:p-16 relative flex flex-col justify-center bg-white/60">
+
+            <!-- 返回首页 -->
+            <div class="back-to-home absolute top-8 right-8">
+                <a href="/" class="auth-link group flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-brand-600 transition-colors">
+                    <div class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform text-slate-400 group-hover:text-brand-600">
+                        <i class="fas fa-home"></i>
+                    </div>
+                    <span class="opacity-0 group-hover:opacity-100 transition-opacity -translate-x-2 group-hover:translate-x-0">首页</span>
+                </a>
+            </div>
+
+            <div class="max-w-md mx-auto w-full">
+
+                <div id="register-form" class="fade-in block">
+                    <div class="logo mb-8">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-50 text-brand-600 mb-4 shadow-sm">
+                            <i class="fas fa-feather text-xl"></i>
+                        </div>
+                        <h1 class="text-3xl font-bold text-slate-800 mb-2">创建新账号</h1>
+                        <p class="text-slate-500">简单几步，即可完成注册</p>
+                    </div>
+
+                    <form id="register-form-element" class="space-y-5">
+                        {% csrf_token %}
+                        <!-- Django CSRF Token Placeholder (for preview) -->
+                        <input type="hidden" name="csrfmiddlewaretoken" value="mock_token">
+
+                        <div class="floating-message-container" id="register-floating-message-container"></div>
+
+                        <!-- 用户名 -->
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">用户名</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-user text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="text" id="register-username"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="设置您的用户名" required>
+                            </div>
+                        </div>
+
+                        <!-- 邮箱 -->
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">电子邮箱</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-envelope text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="email" id="register-email"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="name@example.com" required>
+                            </div>
+                        </div>
+
+                        <!-- 密码 -->
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">密码</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-lock text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="password" id="register-password1"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="设置登录密码" required>
+                            </div>
+                        </div>
+
+                        <!-- 确认密码 -->
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">确认密码</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-lock text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="password" id="register-password2"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="再次输入密码" required>
+                            </div>
+                        </div>
+
+                        <!-- 注册按钮 -->
+                        <button type="submit" class="btn btn-login w-full py-3.5 px-4 bg-slate-900 hover:bg-brand-600 text-white rounded-xl font-bold shadow-lg hover:shadow-brand-500/30 transition-all duration-300 transform hover:-translate-y-1 flex justify-center items-center gap-3 group mt-6">
+                            <span>立即注册</span>
+                            <i class="fas fa-user-plus group-hover:scale-110 transition-transform"></i>
+                        </button>
+
+                        <div class="auth-footer text-center mt-8 text-sm text-slate-500">
+                            已有账号? <a href="/login/" class="auth-link font-bold text-brand-600 hover:text-brand-700 transition-colors">立即登录</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/externalReferences/jquery@3_6_0.js'  %}"></script>
+    <!-- 生产环境请取消注释下行，并删除底部的 <script> 块 -->
+     <script src="{% static 'js/account/register.js' %}"></script>
+</body>
+</html>

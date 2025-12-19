@@ -1,0 +1,432 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Career Synapse 数据可视化与AI赋能平台">
+    <link rel="shortcut icon" href="{% static 'picture/logo.jpg' %}" type="image/x-icon"/>
+
+    <title>{% block title %}AI职造师 | 首页{% endblock %}</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <link rel="shortcut icon" href="/static/picture/logo.svg" type="image/x-icon">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="stylesheet" href="{% static 'css/interface/base.css' %}">
+
+    {% block extra_head %}{% endblock %}
+
+</head>
+
+<body class="bg-slate-50 text-slate-800 h-screen flex overflow-hidden selection:bg-brand-500 selection:text-white">
+
+<div id="cs-sidebar-overlay"
+     class="fixed inset-0 bg-slate-900/50 z-[1900] hidden lg:hidden backdrop-blur-sm transition-opacity"></div>
+
+<aside id="cs-sidebar"
+       class="fixed lg:static inset-y-0 left-0 z-[2000] w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 cs-sidebar-transition shadow-2xl lg:shadow-none group/sidebar">
+
+    <div class="h-16 flex items-center px-6 border-b border-slate-100 bg-white z-10 cs-logo-area transition-all">
+        <div class="flex items-center gap-2 text-xl font-bold text-slate-800 tracking-tight">
+            <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white shrink-0">
+                <img src="{% static 'picture/logo.svg' %}">
+            </div>
+            <div class="cs-mini-hide-text whitespace-nowrap">AI <span class="text-brand-600">职造师</span></div>
+        </div>
+    </div>
+
+    <div class="lg:hidden p-4 border-b border-slate-100 bg-slate-50">
+        <div class="flex items-center gap-3">
+            {% if request.user.oauthuser.first.picture %}
+                <img src="{{ request.user.oauthuser.first.picture }}"
+                     class="w-10 h-10 rounded-full border-2 border-white shadow-sm object-cover">
+            {% else %}
+                <img src="{% static 'picture/user.png' %}"
+                     class="w-10 h-10 rounded-full border-2 border-white shadow-sm object-cover">
+            {% endif %}
+            <div>
+                <p class="text-sm font-bold text-slate-700">{{ request.user.username }}</p>
+                <a href="{% url 'account:logout' %}" class="text-xs text-brand-600 hover:text-brand-700">退出登录</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-4 cs-search-area transition-all">
+        <form method="post" action="" class="relative group">
+            {% csrf_token %}
+            <input type="text" name="q"
+                   class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all placeholder-slate-400"
+                   placeholder="全局搜索...">
+            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-500 transition-colors"></i>
+        </form>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto cs-sidebar-scroll px-3 pb-4 space-y-1">
+        <a href="/interface/"
+           class="cs-sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all font-medium group {% if request.path == '/interface/' %}bg-brand-50 text-brand-600{% endif %}">
+            <i class="fas fa-gauge-high w-5 text-center group-hover:scale-110 transition-transform shrink-0"></i>
+            <span class="cs-mini-hide-text">首页</span>
+        </a>
+
+        <div class="cs-nav-group">
+            <button class="cs-nav-group-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all font-medium group"
+                    onclick="toggleSidebarMenu(this)">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-id-card w-5 text-center group-hover:scale-110 transition-transform shrink-0"></i>
+                    <span class="cs-mini-hide-text">个人中心</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs text-slate-400 cs-arrow-icon shrink-0"></i>
+            </button>
+            <div class="cs-sidebar-submenu pl-4 space-y-1">
+                <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
+                    <a href="#"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50 transition-colors">个人信息</a>
+                    <a href="#"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50 transition-colors">修改密码</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="cs-nav-group">
+            <button class="cs-nav-group-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all font-medium group"
+                    onclick="toggleSidebarMenu(this)">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-chart-line w-5 text-center group-hover:scale-110 transition-transform shrink-0"></i>
+                    <span class="cs-mini-hide-text">数据统计</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs text-slate-400 cs-arrow-icon shrink-0"></i>
+            </button>
+            <div class="cs-sidebar-submenu pl-4 space-y-1">
+                <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
+                    <a href="/job/list/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">职位总览</a>
+                    <a href="/job/favorites/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">职位收藏</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="cs-nav-group">
+            <button class="cs-nav-group-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all font-medium group"
+                    onclick="toggleSidebarMenu(this)">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-chart-pie w-5 text-center group-hover:scale-110 transition-transform shrink-0"></i>
+                    <span class="cs-mini-hide-text">可视化图表</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs text-slate-400 cs-arrow-icon shrink-0"></i>
+            </button>
+            <div class="cs-sidebar-submenu pl-4 space-y-1">
+                <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
+                    <a href="/job/visual/salary/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">薪资情况</a>
+                    <a href="/job/visual/enterprise/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">企业情况</a>
+                    <a href="/job/visual/welfare/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">福利词云</a>
+                    <a href="/job/visual/education/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">学历分布</a>
+                    <a href="/job/visual/city-type/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">城市类型</a>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="cs-nav-group">
+            <button class="cs-nav-group-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all font-medium group"
+                    onclick="toggleSidebarMenu(this)">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-robot w-5 text-center group-hover:scale-110 transition-transform shrink-0"></i>
+                    <span class="cs-mini-hide-text">AI 赋能</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs text-slate-400 cs-arrow-icon shrink-0"></i>
+            </button>
+            <div class="cs-sidebar-submenu pl-4 space-y-1">
+                <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
+                    <a href="/ai/accommodate/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">岗位推荐</a>
+                    <a href="/ai/predict/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">薪资预测</a>
+                    <a href="/ai/interview/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">模拟面试</a>
+                    <a href="/ai/resume/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">简历修改</a>
+                    <a href="/ai/career/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">生涯规划</a>
+
+
+                </div>
+            </div>
+        </div>
+
+        <div class="cs-nav-group">
+            <button class="cs-nav-group-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all font-medium group"
+                    onclick="toggleSidebarMenu(this)">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-comments w-5 text-center group-hover:scale-110 transition-transform shrink-0"></i>
+                    <span class="cs-mini-hide-text">用户论坛</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs text-slate-400 cs-arrow-icon shrink-0"></i>
+            </button>
+            <div class="cs-sidebar-submenu pl-4 space-y-1">
+                <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
+                    <a href="{% url 'article:index' %}"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">贴吧</a>
+                    <a href="#"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">聊天室</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="cs-nav-group">
+            <button class="cs-nav-group-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all font-medium group"
+                    onclick="toggleSidebarMenu(this)">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-cogs w-5 text-center group-hover:scale-110 transition-transform shrink-0"></i>
+                    <span class="cs-mini-hide-text">后台管理</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs text-slate-400 cs-arrow-icon shrink-0"></i>
+            </button>
+            <div class="cs-sidebar-submenu pl-4 space-y-1">
+                <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
+                    <a {% if request.user.is_superuser %}
+                        href="/admin"
+                    {% else %}
+                        href="/useradmin"
+                    {% endif %}
+                        class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">网站后台</a>
+                    <a href="/8001/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">爬虫后台</a>
+                </div>
+            </div>
+        </div>
+
+    </nav>
+
+    <div class="hidden lg:block border-t border-slate-100 bg-slate-50 mt-auto">
+        <div class="p-3 pb-0">
+            <div class="cs-sidebar-footer-content flex items-center gap-3 p-2 rounded-xl bg-white border border-slate-200 shadow-sm">
+                {% if request.user.oauthuser.first.picture %}
+                    <img src="{{ request.user.oauthuser.first.picture }}"
+                         class="w-9 h-9 rounded-full border border-slate-100 object-cover shrink-0">
+                {% else %}
+                    <img src="{% static 'picture/user.png' %}"
+                         class="w-9 h-9 rounded-full border border-slate-100 object-cover shrink-0">
+                {% endif %}
+
+                <div class="cs-mini-hide-text overflow-hidden">
+                    <p class="text-sm font-bold text-slate-700 truncate">{{ request.user.username }}</p>
+                    <div class="flex items-center gap-1 text-xs text-brand-600">
+                        <span class="w-2 h-2 rounded-full bg-green-500"></span> 在线
+                    </div>
+                </div>
+
+                <button id="cs-chat-btn"
+                        class="cs-mini-hide-text ml-auto w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-all relative"
+                        title="打开聊天">
+                    <i class="fas fa-comment-dots"></i>
+                    <span id="cs-chat-badge"
+                          class="hidden absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 border-2 border-white rounded-full"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="p-3">
+            <button id="cs-mini-toggle-btn"
+                    class="w-full flex items-center justify-center p-2 text-slate-400 hover:text-brand-600 hover:bg-white hover:shadow-sm rounded-lg transition-all"
+                    title="收缩/展开侧边栏">
+                <i class="fas fa-angle-double-left transition-transform duration-300" id="cs-mini-toggle-icon"></i>
+            </button>
+        </div>
+    </div>
+</aside>
+
+<div class="flex-1 flex flex-col min-w-0 relative">
+
+    <header class="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-[1000]">
+
+        <div class="flex items-center gap-4">
+            <button id="cs-mobile-toggle" class="lg:hidden text-slate-500 hover:text-brand-600 p-2 transition-colors">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+
+            <h2 class="text-lg font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                {% block page_title %}首页{% endblock %}
+            </h2>
+        </div>
+
+        <div class="flex items-center gap-4 ml-auto">
+            {% block profile_info_right %}
+            {% endblock %}
+
+            <div class="relative" id="cs-notification-wrapper">
+                <button id="cs-notification-btn"
+                        class="relative w-10 h-10 flex items-center justify-center rounded-full text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition-all group"
+                        title="通知">
+                    <i class="fas fa-bell text-lg group-hover:animate-swing"></i>
+                    <span id="cs-notif-badge"
+                          class="hidden absolute top-1.5 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm z-10 pointer-events-none"></span>
+                </button>
+
+                <div id="cs-notification-dropdown"
+                     class="hidden absolute top-12 right-0 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 z-[1050] transform transition-all duration-200 origin-top-right">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-2xl">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-slate-800">通知中心</h3>
+                            <span id="cs-notif-count-inside"
+                                  class="hidden px-2 py-0.5 bg-red-50 text-red-600 text-xs font-bold rounded-full border border-red-100">
+                                0
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="triggerMarkAllRead()"
+                                    class="w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+                                    title="全部已读">
+                                <i class="fas fa-check-double text-xs"></i>
+                            </button>
+                            <button id="cs-notification-close"
+                                    class="w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                                    title="关闭">
+                                <i class="fas fa-times text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="max-h-96 overflow-y-auto p-2 space-y-2 cs-scroll-bar" id="cs-notification-list">
+                        </div>
+                </div>
+            </div>
+
+            <a href="{% url 'account:logout' %}"
+               class="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+               title="退出登录">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="hidden md:inline">退出登录</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-4 lg:p-4 relative">
+        <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+            <div class="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-brand-100 rounded-full mix-blend-multiply filter blur-3xl opacity-40 animate-float"></div>
+            <div class="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-purple-100 rounded-full mix-blend-multiply filter blur-3xl opacity-40 animate-float"
+                 style="animation-delay: 2s;"></div>
+        </div>
+
+        {% block main-content %}{% endblock %}
+    </main>
+
+    <div id="cs-chat-window"
+         class="fixed bottom-0 left-0 lg:bottom-4 lg:left-72 w-full lg:w-[850px] h-full lg:h-[600px] bg-white lg:rounded-2xl shadow-2xl z-[1500] hidden flex flex-col lg:flex-row border border-slate-200 overflow-hidden transition-all duration-300 transform scale-95 opacity-0 origin-bottom-left">
+
+        <div class="w-full lg:w-72 bg-slate-50/80 border-r border-slate-200 flex flex-col h-full shrink-0">
+            <div class="p-4 border-b border-slate-200 bg-white/50 backdrop-blur-sm">
+                <div class="flex items-center justify-between mb-3 lg:hidden">
+                    <h3 class="font-bold text-slate-800">消息</h3>
+                    <button onclick="toggleChatWindow()" class="p-2 text-slate-500 hover:text-red-500"><i
+                            class="fas fa-times"></i></button>
+                </div>
+                <div class="relative">
+                    <input type="text" placeholder="搜索联系人..."
+                           class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-2 space-y-1 cs-sidebar-scroll" id="cs-chat-user-list">
+                </div>
+        </div>
+
+        <div class="flex-1 flex flex-col bg-white h-full relative min-w-0">
+            <div class="h-16 border-b border-slate-100 flex items-center justify-between px-6 bg-white z-10">
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <img src="{% static 'picture/user.png' %}" id="cs-chat-header-avatar"
+                             class="w-10 h-10 rounded-full border border-slate-100 object-cover">
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></span>
+                    </div>
+                    <div>
+                        <h4 id="cs-chat-header-name" class="font-bold text-slate-800">选择一位联系人</h4>
+                        <span class="text-xs text-slate-500">在线</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button class="p-2 text-slate-400 hover:text-brand-600 rounded-full hover:bg-slate-50 transition-colors">
+                        <i class="fas fa-phone-alt"></i></button>
+                    <button class="p-2 text-slate-400 hover:text-brand-600 rounded-full hover:bg-slate-50 transition-colors">
+                        <i class="fas fa-video"></i></button>
+                    <button onclick="toggleChatWindow()"
+                            class="hidden lg:block ml-2 p-2 text-slate-400 hover:text-red-500 rounded-full hover:bg-red-50 transition-colors">
+                        <i class="fas fa-times"></i></button>
+                </div>
+            </div>
+
+            <div id="cs-chat-messages" class="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/30 cs-chat-scroll">
+                <div class="flex flex-col items-center justify-center h-full text-slate-400">
+                    <i class="fas fa-paper-plane text-4xl mb-4 text-slate-200"></i>
+                    <p>正在加载对话...</p>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-100 bg-white">
+                <div class="flex items-end gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 focus-within:ring-2 focus-within:ring-brand-500 focus-within:border-transparent transition-all">
+                    <button id="cs-chat-emoji-btn" class="p-2 text-slate-400 hover:text-brand-600 transition-colors"><i
+                            class="far fa-smile"></i></button>
+                    <button id="cs-chat-attach-btn" class="p-2 text-slate-400 hover:text-brand-600 transition-colors"><i
+                            class="fas fa-paperclip"></i></button>
+                    <textarea id="cs-chat-input" rows="1"
+                              class="flex-1 bg-transparent border-none focus:ring-0 text-slate-700 resize-none py-2 max-h-32"
+                              placeholder="输入消息..."></textarea>
+                    <button id="cs-chat-send-btn"
+                            class="p-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors shadow-sm">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <div id="cs-confirm-modal" class="fixed inset-0 z-[3000] hidden items-center justify-center transition-all duration-200">
+
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+         onclick="hideConfirmModal()"></div>
+
+    <div id="cs-confirm-content"
+         class="bg-white rounded-2xl shadow-2xl p-6 w-80 relative z-10 transform scale-95 opacity-0 transition-all duration-200 ease-out">
+
+        <div class="text-center">
+            <div class="w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-trash-alt text-xl"></i> </div>
+
+            <h3 class="text-lg font-bold text-slate-800 mb-2">清除未读消息</h3>
+            <p class="text-sm text-slate-500 mb-6">确定要将所有未读消息标记为已读并清空列表吗？此操作无法撤销。</p>
+
+            <div class="flex gap-3">
+                <button onclick="hideConfirmModal()"
+                        class="flex-1 px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium transition-colors">
+                    再想想
+                </button>
+                <button onclick="confirmMarkAllRead()"
+                        class="flex-1 px-4 py-2 rounded-lg bg-red-500 text-white hover:bg-red-600 font-medium transition-colors shadow-sm shadow-red-200">
+                    确认清空
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<script src="{% static 'js/externalReferences/jquery@3_6_0.js' %}"></script>
+
+<script src="{% static 'js/interface/base.js' %}"></script>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

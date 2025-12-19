@@ -1,0 +1,266 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 | 舒适体验</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/account/login.css' %}">
+
+    <link rel="shortcut icon" href="/static/picture/logo.svg" type="image/x-icon">
+
+</head>
+<body class="min-h-screen w-full flex items-center justify-center p-4 lg:p-8">
+
+    <!-- 装饰性背景元素 (Blobs) -->
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-float"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-float-delayed"></div>
+    </div>
+
+    <!-- 主容器：修改断点从 lg 改为 md，使其在较小屏幕（平板/窄窗口）也能横向排列 -->
+    <div class="login-container w-full max-w-5xl glass-card rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[650px] animate-fade-in-up">
+
+        <!-- 左侧：动态插画区 -->
+        <!-- 修改：hidden md:flex (在中等屏幕即显示)，宽度适配改为 md:w-5/12 -->
+        <div class="login-left hidden md:flex md:w-5/12 bg-gradient-to-br from-slate-50 to-blue-50 relative flex-col justify-center items-center p-12 overflow-hidden">
+
+            <!-- 装饰圆环 -->
+            <div class="absolute top-10 right-10 w-32 h-32 border-[16px] border-blue-100 rounded-full opacity-50 animate-float-delayed"></div>
+
+            <!-- 核心插画：使用高品质 3D 风格图片 -->
+            <div class="relative z-10 w-full max-w-xs animate-float">
+                <!-- 这里使用 Unsplash 上的一张具有 3D 风格的图片作为示例 -->
+                <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop"
+                     alt="Illustration"
+                     class="w-full h-auto object-cover rounded-2xl shadow-xl transform rotate-3 hover:rotate-0 transition-transform duration-500">
+
+                <!-- 悬浮卡片元素 -->
+                <div class="absolute -bottom-6 -right-6 bg-white p-4 rounded-xl shadow-lg animate-float-delayed flex items-center gap-3">
+                    <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-500">系统状态</div>
+                        <div class="text-sm font-bold text-gray-800">运行流畅</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-12 text-center relative z-10">
+                <h2 class="text-2xl font-bold text-slate-800 mb-3">开启灵感之旅</h2>
+                <p class="text-slate-500 text-sm px-6">在这里，每一个交互都经过精心打磨，只为给您最舒适的体验。</p>
+            </div>
+        </div>
+
+        <!-- 右侧：表单交互区 -->
+        <!-- 修改：宽度适配改为 md:w-7/12 -->
+        <div class="login-right w-full md:w-7/12 p-8 md:p-12 lg:p-16 relative flex flex-col justify-center bg-white/60">
+
+            <!-- 返回首页 -->
+            <div class="back-to-home absolute top-8 right-8">
+                <a href="/" class="auth-link group flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-brand-600 transition-colors">
+                    <div class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform text-slate-400 group-hover:text-brand-600">
+                        <i class="fas fa-home"></i>
+                    </div>
+                    <span class="opacity-0 group-hover:opacity-100 transition-opacity -translate-x-2 group-hover:translate-x-0">首页</span>
+                </a>
+            </div>
+
+            <div class="max-w-md mx-auto w-full">
+
+                <!-- ================= 登录表单 ================= -->
+                <div id="login-form" class="fade-in block">
+
+                    <div class="logo mb-10">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-50 text-brand-600 mb-4 shadow-sm">
+                            <i class="fas fa-rocket text-xl"></i>
+                        </div>
+                        <h1 class="text-3xl font-bold text-slate-800 mb-2">欢迎回来</h1>
+                        <p class="text-slate-500">请输入账号密码以继续</p>
+                    </div>
+
+                    <form id="login-form-element" class="space-y-6">
+                        <input type="hidden" name="csrfmiddlewaretoken" value="mock_token">
+
+                        <div class="floating-message-container" id="login-floating-message-container"></div>
+
+                        <!-- 用户名 -->
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">账号</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-user text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="text" id="login-username"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="用户名或邮箱" required>
+                            </div>
+                        </div>
+
+                        <!-- 密码 -->
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">密码</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-lock text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="password" id="login-password"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="••••••••" required>
+                            </div>
+                        </div>
+
+                        <!-- 辅助选项 -->
+                        <div class="remember-forgot flex items-center justify-between text-sm pt-1">
+                            <label class="flex items-center cursor-pointer group select-none">
+                                <div class="relative">
+                                    <input type="checkbox" id="login-remember" class="peer sr-only">
+                                    <div class="w-5 h-5 border-2 border-slate-300 rounded bg-white peer-checked:bg-brand-600 peer-checked:border-brand-600 transition-all duration-200"></div>
+                                    <i class="fas fa-check absolute top-0.5 left-0.5 text-xs text-white opacity-0 peer-checked:opacity-100 transition-opacity scale-50 peer-checked:scale-100 transform"></i>
+                                </div>
+                                <span class="ml-2 text-slate-600 group-hover:text-slate-900 transition-colors">记住我</span>
+                            </label>
+                            <a href="#" id="forgot-password-link" class="font-semibold text-brand-600 hover:text-brand-700 transition-colors relative after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-0.5 after:bg-brand-600 after:transition-all hover:after:w-full">
+                                忘记密码?
+                            </a>
+                        </div>
+
+                        <!-- 登录按钮 -->
+                        <button type="submit" class="btn btn-login w-full py-3.5 px-4 bg-slate-900 hover:bg-brand-600 text-white rounded-xl font-bold shadow-lg hover:shadow-brand-500/30 transition-all duration-300 transform hover:-translate-y-1 flex justify-center items-center gap-3 group">
+                            <span>登录系统</span>
+                            <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+
+                        <!-- 第三方登录 -->
+                        <div class="relative mt-8">
+                            <div class="absolute inset-0 flex items-center">
+                                <div class="w-full border-t border-slate-200"></div>
+                            </div>
+                            <div class="relative flex justify-center text-xs uppercase">
+                                <span class="bg-white/0 px-3 text-slate-400 backdrop-blur-sm">或使用以下方式</span>
+                            </div>
+                        </div>
+
+                        <div class="social-login flex justify-center gap-4 mt-6">
+                            <div class="social-btn qq w-12 h-12 rounded-full bg-white border border-slate-100 shadow-sm flex items-center justify-center cursor-pointer hover:scale-110 hover:shadow-md transition-all duration-300 text-[#12B7F5]" data-type="qq">
+                                <i class="fab fa-qq text-xl"></i>
+                            </div>
+                            <div class="social-btn github w-12 h-12 rounded-full bg-white border border-slate-100 shadow-sm flex items-center justify-center cursor-pointer hover:scale-110 hover:shadow-md transition-all duration-300 text-slate-800" data-type="github">
+                                <i class="fab fa-github text-xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="auth-footer text-center mt-8 text-sm text-slate-500">
+                            还没有账号? <a href="/register/" class="auth-link font-bold text-brand-600 hover:text-brand-700 transition-colors">立即注册</a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ================= 忘记密码表单 ================= -->
+                <div id="forgot-password-form" class="fade-in hidden" style="display: none;">
+
+                    <div class="back-to-login mb-8 inline-block">
+                        <div class="cursor-pointer flex items-center gap-2 text-slate-500 hover:text-brand-600 transition-colors group" id="back-to-login">
+                            <div class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:-translate-x-1 transition-transform">
+                                <i class="fas fa-arrow-left text-xs"></i>
+                            </div>
+                            <span class="font-medium">返回登录</span>
+                        </div>
+                    </div>
+
+                    <div class="logo mb-8">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-50 text-brand-600 mb-4 shadow-sm">
+                            <i class="fas fa-key text-xl"></i>
+                        </div>
+                        <h1 class="text-3xl font-bold text-slate-800 mb-2">重置密码</h1>
+                        <p class="text-slate-500">我们将向您的邮箱发送验证码</p>
+                    </div>
+
+                    <form id="forgot-password-form-element" method="post" class="space-y-5">
+                        <input type="hidden" name="csrfmiddlewaretoken" value="mock_token">
+
+                        <div class="floating-message-container" id="fp-floating-message-container"></div>
+
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">邮箱地址</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-envelope text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="email" name="email" id="reset-email"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="name@example.com" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group code-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">验证码</label>
+                            <div class="flex gap-3">
+                                <div class="input-group relative flex-grow bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                        <i class="fas fa-shield-alt text-slate-400 transition-colors duration-300"></i>
+                                    </div>
+                                    <input type="text" name="code" id="reset-code"
+                                           class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                           placeholder="6位验证码" required>
+                                </div>
+                                <button type="button" id="send-code-btn"
+                                        class="whitespace-nowrap px-5 py-3.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition-all shadow-sm">
+                                    发送验证码
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">新密码</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-lock text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="password" name="new_password1" id="reset-password1"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="最少6位字符" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">确认新密码</label>
+                            <div class="input-group relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                    <i class="fas fa-lock text-slate-400 transition-colors duration-300"></i>
+                                </div>
+                                <input type="password" name="new_password2" id="reset-password2"
+                                       class="form-control block w-full pl-11 pr-4 py-3.5 bg-transparent border-none text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none sm:text-sm font-medium"
+                                       placeholder="请再次输入密码" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-login w-full py-3.5 px-4 bg-slate-900 hover:bg-brand-600 text-white rounded-xl font-bold shadow-lg transition-all duration-200 flex justify-center transform hover:-translate-y-1">
+                            重置密码
+                        </button>
+
+                        <div class="auth-footer text-center mt-6 text-sm">
+                            <a class="auth-link font-medium text-slate-500 hover:text-slate-800 cursor-pointer transition-colors" id="back-to-login-link">取消重置</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script src="{% static 'js/externalReferences/jquery@3_6_0.js' %}"></script>
+<script src="{% static 'js/account/login.js' %}"></script>
+
+</body>
+
+</html>

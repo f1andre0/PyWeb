@@ -1,0 +1,128 @@
+{% extends 'interfaces/interface_base.html' %}
+
+{% load static %}
+{% load cache %}
+{% load compress %}
+{% load blog_tags %}
+
+{% block title %}
+    {{ SITE_NAME }} | 论坛首页
+{% endblock %}
+
+{% block page_title %}
+    论坛
+{% endblock %}
+
+{% block extra_head %}
+    <!-- SEO插件会自动生成title、description、keywords等标签 -->
+    {% head_meta %}
+
+    <!-- RSS和图标 -->
+    <link rel="alternate" type="application/rss+xml" title="{{ SITE_NAME }} &raquo; Feed" href="/feed"/>
+
+    {#    {% compress css %}#}
+
+    <link rel="stylesheet" href='{% static 'css/article/self.css' %}'>
+    <link rel="stylesheet" href='{% static 'css/article/comment.css' %}'>
+
+    {% pygments_css %}
+
+    {% block header %}
+    {% endblock %}
+
+    {% block compress_css %}
+    {% endblock %}
+
+    {% plugin_compressed_css %}
+
+    {#    {% endcompress %}#}
+
+    {% if GLOBAL_HEADER %}
+        {{ GLOBAL_HEADER|safe }}
+    {% endif %}
+
+    {% plugin_head_resources %}
+
+{% endblock %}
+
+{% block main-content %}
+
+    <div id="blog-wrapper">
+        {#    网站名及网站简介展示#}
+        <header id="masthead" class="site-header-gentle" role="banner">
+
+            {% include 'article/nav.html' %}
+
+        </header>
+
+        <div id="main" class="wrapper ">
+            {% block content %}{% endblock %}
+            {% block sidebar %}{% endblock %}
+        </div>
+
+        {#    页脚部分#}
+        {% include 'article/footer.html' %}
+
+    </div>
+
+{% endblock %}
+{% if request.user.is_superuser %}
+{% endif %}
+{% block profile_info_right %}
+
+    <div class="hidden md:flex items-center gap-1 mr-2">
+        <a {% if request.user.is_superuser %}
+            href="/admin/#/admin/article/article/"
+        {% else %}
+            href="/useradmin/#/admin/article/article/"
+        {% endif %}
+            class="group flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand-600 hover:bg-brand-50/80 transition-all duration-200"
+            title="查看我的文章">
+            <i class="fas fa-book-open text-slate-400 group-hover:text-brand-500 transition-colors"></i>
+            <span>我的文章</span>
+        </a>
+
+
+        <a {% if request.user.is_superuser %}
+            href="/admin/#/admin/comments/comment/"
+        {% else %}
+            href="/useradmin/#/admin/comments/comment/"
+        {% endif %}
+            class="group flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand-600 hover:bg-brand-50/80 transition-all duration-200"
+            title="发布新文章">
+            <i class="fas fa-pen-nib text-slate-400 group-hover:text-brand-500 transition-colors"></i>
+            <span>我的评论</span>
+        </a>
+
+        <a {% if request.user.is_superuser %}
+            href="/admin"
+        {% else %}
+            href="/useradmin"
+        {% endif %}
+            class="group flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand-600 hover:bg-brand-50/80 transition-all duration-200"
+            title="进入后台管理">
+            <i class="fas fa-shield-alt text-slate-400 group-hover:text-brand-500 transition-colors"></i>
+            <span>后台管理</span>
+        </a>
+    </div>
+{% endblock %}
+
+
+{% block extra_scripts %}
+    {#{% compress js %}#}
+    <script src="{% static 'js/article/self.js' %}"></script>
+
+    {% block compress_js %}
+    {% endblock %}
+
+    {% plugin_compressed_js %}
+
+    {#{% endcompress %}#}
+
+    <script src="{% static 'js/article/mathjax-loader.js' %}" async defer></script>
+
+    {% block footer %}
+    {% endblock %}
+
+    {% plugin_body_resources %}
+{% endblock %}

@@ -1,0 +1,956 @@
+{% extends 'interfaces/interface_base.html' %}
+
+{% load static %}
+
+{% block extra_head %}
+
+{% endblock %}
+
+{% block main-content %}
+<!-- 引入库 -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts/map/js/china.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+<style>
+    /* === 基础设置 === */
+    .dashboard-wrapper {
+        font-family: 'Noto Sans SC', sans-serif;
+        background-color: transparent;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    /* === 全局布局 === */
+    .dashboard-container {
+        display: grid;
+        grid-template-columns: 2.8fr 1fr;
+        gap: 0.75rem;
+        height: 100%;
+        width: 100%;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    /* === 玻璃面板高级质感 === */
+    .glass-panel {
+        background: rgba(255, 255, 255, 0.9); /* 稍微增加不透明度提升文字对比 */
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 16px;
+        box-shadow:
+            0 4px 6px -1px rgba(0, 0, 0, 0.02),
+            inset 0 0 0 1px rgba(255,255,255,0.6);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* === 票据风格卡片 === */
+    .ticket-container {
+        position: relative;
+        display: flex;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.95);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .ticket-notch-top, .ticket-notch-bottom {
+        position: absolute; left: 42%; width: 14px; height: 14px;
+        background-color: #f1f5f9;
+        border-radius: 50%; z-index: 20;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .ticket-notch-top { top: -7px; transform: translateX(-50%); }
+    .ticket-notch-bottom { bottom: -7px; transform: translateX(-50%); }
+
+    .ticket-divider {
+        position: absolute; left: 42%; top: 10px; bottom: 10px; width: 0;
+        border-left: 2px dashed #cbd5e1; transform: translateX(-50%); z-index: 10;
+    }
+
+    /* === 运势卡片 === */
+    .fortune-perspective { perspective: 1000px; width: 100%; height: 100%; }
+    .fortune-inner {
+        width: 100%; height: 100%; position: relative;
+        transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transform-style: preserve-3d; cursor: pointer;
+    }
+    .fortune-inner.is-flipped { transform: rotateY(180deg); }
+
+    .fortune-face {
+        position: absolute; inset: 0; backface-visibility: hidden;
+        border-radius: 12px; display: flex; flex-direction: column;
+        justify-content: center; align-items: center;
+    }
+    .fortune-front-style { background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%); }
+    .fortune-back-style { background: #fff; transform: rotateY(180deg); border: 1px solid #e2e8f0; }
+
+    /* === 左侧列布局 === */
+    .left-column {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 0.9fr);
+        gap: 0.75rem;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .top-row {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 0.75rem;
+        height: 145px;
+    }
+
+    .bottom-row {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr 1fr;
+        gap: 0.75rem;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .right-column {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        height: 100%;
+        min-height: 0;
+    }
+
+    /* === Panel Header === */
+    .panel-header {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        display: flex; justify-content: space-between; align-items: center;
+        background: rgba(255,255,255,0.6); flex-shrink: 0;
+        height: 36px; /* 稍微增加高度以容纳更大字体 */
+    }
+    .panel-title { font-size: 0.85rem; font-weight: 800; color: #334155; display: flex; align-items: center; gap: 0.4rem; }
+
+    /* === 工具栏 === */
+    .tools-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 0.5rem;
+        padding: 0.5rem;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .tool-item {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: rgba(248, 250, 252, 0.8); /* 背景加深 */
+        border-radius: 10px; border: 1px solid rgba(0,0,0,0.08);
+        cursor: pointer; transition: all 0.2s;
+        position: relative; overflow: hidden;
+    }
+
+    .tool-item:hover {
+        background: #fff; border-color: #94a3b8;
+        transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    /* === 滚动条逻辑优化 (恢复动画) === */
+    .scroll-container {
+        overflow: hidden;
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
+        -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
+    }
+    .scroll-content {
+        animation: scrollUp 25s linear infinite;
+    }
+    .scroll-container:hover .scroll-content {
+        animation-play-state: paused;
+    }
+
+    @keyframes scrollUp {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(-50%); }
+    }
+
+    /* Tech Tab 字体加大 */
+    .tech-tab { font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; cursor: pointer; color: #64748b; transition: all 0.2s; font-weight: 600; white-space: nowrap; }
+    .tech-tab.active { background: #fff; color: #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+
+    /* Map Filter Button 字体加大 */
+    .map-filter {
+        font-size: 0.75rem;
+        padding: 3px 10px;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.8);
+        border: 1px solid rgba(0,0,0,0.1);
+        color: #475569;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .map-filter:hover { background: #fff; }
+    .map-filter.active {
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+        border-color: #2563eb;
+    }
+
+    /* === 热搜榜自定义样式 === */
+    .hot-rank-badge {
+        font-family: 'Arial', sans-serif;
+        font-style: italic;
+    }
+    .hot-item-hover {
+        position: relative;
+        overflow: hidden;
+    }
+    .hot-item-hover::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+        transform: translateX(-100%);
+        transition: transform 0.5s;
+    }
+    .hot-item-hover:hover::before {
+        transform: translateX(100%);
+    }
+
+    /* === 进度条动画 === */
+    @keyframes loadWidth { from { width: 0; } to { width: var(--width); } }
+    .progress-bar-fill { animation: loadWidth 1s ease-out forwards; }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .list-item-hover:hover {
+        background-color: rgba(255, 255, 255, 0.95);
+        transform: translateX(2px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+</style>
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-container">
+
+        <!-- LEFT COLUMN -->
+        <div class="left-column">
+
+            <!-- ROW 1: Work Pass & Tips -->
+            <div class="top-row">
+                <div class="glass-panel p-0 border-none bg-transparent shadow-none" style="background: transparent; box-shadow: none; border: none; backdrop-filter: none;">
+                    <div class="ticket-container group shadow-sm">
+                        <div class="ticket-notch-top"></div>
+                        <div class="ticket-notch-bottom"></div>
+                        <div class="ticket-divider"></div>
+
+                        <div class="w-[42%] flex flex-col items-center justify-center p-2 z-10 relative">
+                            <div class="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-slate-50 to-transparent opacity-50"></div>
+                            <div class="relative w-14 h-14 mb-1 group-hover:scale-105 transition-transform duration-300">
+                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" class="relative w-full h-full rounded-full border-[3px] border-white shadow-md bg-white">
+                                <div class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-[2px] border-white rounded-full"></div>
+                            </div>
+                            <div class="text-base font-black text-slate-800 tracking-tight">Alex.W</div>
+                            <div class="mt-1 flex items-center gap-1 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
+                                <span class="text-[10px] text-slate-600 font-bold">产品经理</span>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 p-2 bg-slate-50/50 flex items-center justify-center relative overflow-hidden fortune-container">
+                            <div class="fortune-perspective w-full h-full max-h-[120px]" id="fortune-trigger">
+                                <div class="fortune-inner" id="fortune-card-inner">
+                                    <div class="fortune-face fortune-front-style border border-indigo-100/50 shadow-sm cursor-pointer group hover:border-indigo-200 transition-colors">
+                                        <div class="w-9 h-9 bg-white rounded-xl flex items-center justify-center shadow-sm mb-1 group-hover:scale-110 transition-transform text-indigo-500">
+                                            <i class="fas fa-gem text-lg animate-pulse"></i>
+                                        </div>
+                                        <div class="text-xs font-black text-slate-700">今日Buff</div>
+                                        <div class="text-[10px] text-indigo-500 font-bold mt-0.5 px-2 py-0.5 bg-indigo-50 rounded-full">点击抽取</div>
+                                    </div>
+                                    <div class="fortune-face fortune-back-style">
+                                        <div class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-500 mb-0.5" id="fortune-result">--</div>
+                                        <div class="w-6 h-0.5 bg-indigo-100 rounded-full mb-1"></div>
+                                        <div class="text-[10px] text-slate-600 font-bold text-center px-2 leading-tight" id="fortune-desc">--</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 双列锦囊布局 -->
+                <div class="glass-panel px-4 py-3 bg-white/80 border-none flex flex-col relative overflow-hidden justify-center">
+                    <div class="absolute top-0 right-0 w-16 h-16 bg-amber-50 rounded-bl-full -mr-8 -mt-8 opacity-60"></div>
+                    <div class="flex justify-between items-center mb-2 relative z-10">
+                        <div class="panel-title text-slate-800"><i class="fas fa-lightbulb text-amber-500"></i> 每日锦囊</div>
+                        <span class="text-[10px] font-black tracking-wider text-amber-500 bg-amber-50 px-2 py-0.5 rounded">DAILY</span>
+                    </div>
+                    <div class="flex-1 grid grid-cols-2 gap-4 relative items-center z-10">
+                        <div class="absolute left-1/2 top-2 bottom-2 w-px bg-slate-200/50"></div>
+                        <div id="tips-left-col" class="flex flex-col justify-center h-full"></div>
+                        <div id="tips-right-col" class="flex flex-col justify-center h-full pl-1"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 2: Map -->
+            <div class="glass-panel relative flex-1 min-h-0 border-none group !flex-row overflow-hidden" style="flex-direction: row;">
+                <!-- 左侧：热力图区域 -->
+                <div class="relative flex-1 h-full min-w-0 overflow-hidden z-0">
+                    <div class="absolute top-3 left-4 z-10 pointer-events-none">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-1.5 h-4 bg-blue-600 rounded-full shadow-sm shadow-blue-200"></span>
+                            薪资热力分布
+                        </h2>
+                    </div>
+
+                    <div class="absolute top-3 right-3 z-20 flex gap-1">
+                        <button class="map-filter active" data-role="all">综合</button>
+                        <button class="map-filter" data-role="tech">产研</button>
+                        <button class="map-filter" data-role="ai">AI</button>
+                    </div>
+
+                    <div id="china-map-main" class="w-full h-full"></div>
+
+                    <!-- 城市榜首卡片 -->
+                    <div class="absolute bottom-4 left-4 z-10 transition-transform duration-300 group-hover:translate-y-[-2px]">
+                        <div class="bg-white/95 backdrop-blur px-3 py-2 rounded-xl border border-slate-200/50 shadow-lg flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500 shadow-sm border border-indigo-100 animate-pulse">
+                                <i class="fas fa-crown text-xs"></i>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500 font-bold uppercase leading-none mb-0.5">Top City</div>
+                                <div class="text-sm font-black text-slate-800 leading-tight" id="map-top-city">上海 <span class="text-indigo-600">32.5k</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：数据展示栏 -->
+                <div class="w-60 h-full border-l border-slate-100 bg-slate-50/60 flex flex-col p-4 z-10 backdrop-blur-sm">
+                    <div class="flex items-center gap-1.5 mb-3 shrink-0">
+                        <span class="w-1 h-3 bg-blue-500 rounded-full"></span>
+                        <span class="text-xs font-bold text-slate-700">城市均薪 TOP6</span>
+                    </div>
+                    <div id="salary-rank-list" class="flex-1 space-y-3 overflow-y-auto no-scrollbar">
+                        <!-- JS populated -->
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-200/60 shrink-0">
+                         <div class="flex justify-between items-center mb-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-1 h-3 bg-emerald-500 rounded-full"></span>
+                                <span class="text-xs font-bold text-slate-700">涨幅之星</span>
+                            </div>
+                            <span class="text-[10px] bg-emerald-50 text-emerald-600 px-1.5 py-0.5 rounded font-bold border border-emerald-100">YoY Growth</span>
+                         </div>
+                         <div id="growth-rank-list" class="space-y-2">
+                             <!-- JS populated -->
+                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 3: Three Columns -->
+            <div class="bottom-row">
+
+                <!-- 1. Toolbox -->
+                <div class="glass-panel border-none h-full">
+                    <div class="panel-header">
+                        <div class="panel-title text-sm font-bold"><i class="fas fa-toolbox text-slate-400 mr-1"></i>效率工具</div>
+                    </div>
+                    <div class="tools-grid">
+                        <div class="tool-item group">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors mb-1">
+                                <i class="fas fa-file-signature text-base"></i>
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-600">简历精修</div>
+                        </div>
+                        <div class="tool-item group">
+                            <div class="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center text-purple-500 group-hover:bg-purple-500 group-hover:text-white transition-colors mb-1">
+                                <i class="fas fa-robot text-base"></i>
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-600">模拟面试</div>
+                        </div>
+                        <div class="tool-item group">
+                            <div class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-500 group-hover:bg-green-500 group-hover:text-white transition-colors mb-1">
+                                <i class="fas fa-chart-line text-base"></i>
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-600">薪资查询</div>
+                        </div>
+                        <div class="tool-item group">
+                            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-colors mb-1">
+                                <i class="fas fa-envelope-open-text text-base"></i>
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-600">求职信</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Top Questions (高频真题) -->
+                <div class="glass-panel border-none h-full relative flex flex-col p-3">
+                    <div class="w-full flex justify-between items-center mb-2 shrink-0">
+                        <span class="text-xs text-slate-700 font-bold flex items-center gap-1.5">
+                            <i class="fas fa-book-open text-rose-500"></i> 高频真题
+                        </span>
+                        <span class="text-[10px] bg-rose-50 text-rose-500 px-2 py-0.5 rounded font-bold border border-rose-100">HOT</span>
+                    </div>
+                    <div class="flex-1 min-h-0 space-y-2 overflow-y-auto no-scrollbar" id="top-questions-list">
+                        <!-- JS populated -->
+                    </div>
+                </div>
+
+                <!-- 3. Interview Insights (面经速递) -->
+                <div class="glass-panel border-none h-full relative flex flex-col p-3">
+                    <div class="w-full flex justify-between items-center mb-2 shrink-0">
+                        <span class="text-xs text-slate-700 font-bold flex items-center gap-1.5">
+                            <i class="fas fa-comment-dots text-blue-500"></i> 面经速递
+                        </span>
+                        <span class="text-[10px] bg-blue-50 text-blue-500 px-2 py-0.5 rounded font-bold border border-blue-100">New</span>
+                    </div>
+                    <div class="flex-1 min-h-0 space-y-2 overflow-y-auto no-scrollbar" id="interview-insights-list">
+                        <!-- JS populated -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="right-column">
+
+            <!-- Tech Trends -->
+            <div class="glass-panel flex-1 min-h-0 flex flex-col border-none">
+                <div class="panel-header">
+                    <div class="panel-title text-xs font-bold"><i class="fas fa-layer-group text-blue-500"></i> 技术风向</div>
+                    <div class="bg-slate-50 rounded p-0.5 flex gap-0.5 border border-slate-100 overflow-x-auto no-scrollbar">
+                        <div class="tech-tab active" data-type="backend">后</div>
+                        <div class="tech-tab" data-type="frontend">前</div>
+                        <div class="tech-tab" data-type="ai">AI</div>
+                        <div class="tech-tab" data-type="cloud">云</div>
+                        <div class="tech-tab" data-type="data">数</div>
+                    </div>
+                </div>
+                <div id="tech-chart" class="flex-1 w-full p-2 min-h-0"></div>
+            </div>
+
+            <!-- Hot Search -->
+            <div class="glass-panel shrink-0 border-none">
+                <div class="panel-header py-2">
+                    <div class="panel-title text-xs font-bold"><i class="fas fa-fire text-rose-500"></i> 职场热搜</div>
+                    <span class="text-[10px] text-slate-400 font-mono font-bold">TOP 5</span>
+                </div>
+                <div class="p-2 space-y-1.5" id="hot-search-list">
+                    <!-- JS Populated -->
+                </div>
+            </div>
+
+            <!-- Live Feed -->
+            <div class="glass-panel flex-1 min-h-0 flex flex-col border-none relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-emerald-400 to-teal-500 z-20"></div>
+                <div class="px-3 py-2 bg-white/50 z-10 border-b border-slate-50 flex justify-between items-center">
+                    <span class="text-xs font-bold text-slate-700">实时情报</span>
+                    <span class="text-[10px] bg-emerald-50 text-emerald-600 px-2 rounded-full font-bold border border-emerald-100">LIVE</span>
+                </div>
+                <div class="flex-1 scroll-container relative bg-slate-50/30">
+                    <div class="scroll-content p-2 space-y-2 absolute w-full">
+                        <div id="feed-list-1"></div>
+                        <div id="feed-list-2"></div>
+                    </div>
+                    <!-- 调整遮罩高度 -->
+                    <div class="absolute top-0 left-0 w-full h-6 bg-gradient-to-b from-white to-transparent z-10 pointer-events-none"></div>
+                    <div class="absolute bottom-0 left-0 w-full h-6 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Map Chart
+    const mapChart = echarts.init(document.getElementById('china-map-main'));
+
+    // 基础地理坐标
+    const geoCoordMap = {
+        '北京': [116.40, 39.90], '上海': [121.47, 31.23], '深圳': [114.07, 22.62],
+        '杭州': [120.19, 30.26], '广州': [113.23, 23.16], '成都': [104.06, 30.67],
+        '武汉': [114.30, 30.59], '南京': [118.78, 32.07], '西安': [108.93, 34.27],
+        '苏州': [120.58, 31.30], '合肥': [117.27, 31.86]
+    };
+
+    function convertScatterData(data) {
+        let res = [];
+        for (let i = 0; i < data.length; i++) {
+            let geoCoord = geoCoordMap[data[i].name];
+            if (geoCoord) {
+                res.push({
+                    name: data[i].name,
+                    value: geoCoord.concat(data[i].value)
+                });
+            }
+        }
+        return res;
+    }
+
+    const mapDataMap = {
+        'all': {
+            data: [
+                {name: '北京', value: 32500}, {name: '上海', value: 31000}, {name: '天津', value: 24000}, {name: '重庆', value: 23000},
+                {name: '河北', value: 18000}, {name: '山西', value: 17000}, {name: '辽宁', value: 19000}, {name: '吉林', value: 17500},
+                {name: '黑龙江', value: 16000}, {name: '江苏', value: 24000}, {name: '浙江', value: 26000}, {name: '安徽', value: 19500},
+                {name: '福建', value: 22000}, {name: '江西', value: 18500}, {name: '山东', value: 20000}, {name: '河南', value: 17500},
+                {name: '湖北', value: 21000}, {name: '湖南', value: 20500}, {name: '广东', value: 28000}, {name: '海南', value: 19000},
+                {name: '四川', value: 21500}, {name: '贵州', value: 16500}, {name: '云南', value: 17000}, {name: '陕西', value: 20500},
+                {name: '甘肃', value: 15500}, {name: '青海', value: 16000}, {name: '台湾', value: 25000}, {name: '内蒙古', value: 16500},
+                {name: '广西', value: 17500}, {name: '西藏', value: 16000}, {name: '宁夏', value: 16500}, {name: '新疆', value: 17000},
+                {name: '香港', value: 35000}, {name: '澳门', value: 30000}
+            ],
+            top: { city: '北京', salary: '32.5k' },
+            scatter: [
+                {name: '北京', value: 32500}, {name: '上海', value: 31000}, {name: '深圳', value: 29800},
+                {name: '杭州', value: 27500}, {name: '广州', value: 25000}
+            ],
+            ranking: [
+                {c: '北京', v: 32.5, p: 100}, {c: '上海', v: 31.0, p: 95}, {c: '深圳', v: 29.8, p: 90},
+                {c: '杭州', v: 27.5, p: 85}, {c: '广州', v: 25.0, p: 75}, {c: '南京', v: 24.5, p: 70}
+            ],
+            growth: [
+                {c: '杭州', r: '+12%', sub: '电商回暖'}, {c: '成都', r: '+9.5%', sub: '游戏产业'}, {c: '武汉', r: '+8.2%', sub: '光谷效应'}
+            ]
+        },
+        'tech': {
+            data: [
+                {name: '北京', value: 38000}, {name: '上海', value: 36500}, {name: '天津', value: 26000}, {name: '重庆', value: 25000},
+                {name: '河北', value: 19000}, {name: '山西', value: 18000}, {name: '辽宁', value: 20000}, {name: '吉林', value: 18500},
+                {name: '黑龙江', value: 17000}, {name: '江苏', value: 29000}, {name: '浙江', value: 33000}, {name: '安徽', value: 21000},
+                {name: '福建', value: 24000}, {name: '江西', value: 19500}, {name: '山东', value: 22000}, {name: '河南', value: 18500},
+                {name: '湖北', value: 24000}, {name: '湖南', value: 23000}, {name: '广东', value: 34000}, {name: '海南', value: 20000},
+                {name: '四川', value: 25000}, {name: '贵州', value: 17500}, {name: '云南', value: 18000}, {name: '陕西', value: 23500},
+                {name: '甘肃', value: 16500}, {name: '青海', value: 17000}, {name: '台湾', value: 30000}, {name: '内蒙古', value: 17500},
+                {name: '广西', value: 18500}, {name: '西藏', value: 17000}, {name: '宁夏', value: 17500}, {name: '新疆', value: 18000},
+                {name: '香港', value: 42000}, {name: '澳门', value: 36000}
+            ],
+            top: { city: '北京', salary: '38.0k' },
+            scatter: [
+                {name: '北京', value: 38000}, {name: '上海', value: 36500}, {name: '深圳', value: 35200},
+                {name: '杭州', value: 33000}, {name: '南京', value: 28000}
+            ],
+            ranking: [
+                {c: '北京', v: 38.0, p: 100}, {c: '上海', v: 36.5, p: 96}, {c: '深圳', v: 35.2, p: 92},
+                {c: '杭州', v: 33.0, p: 86}, {c: '南京', v: 28.0, p: 72}, {c: '成都', v: 26.5, p: 68}
+            ],
+            growth: [
+                {c: '深圳', r: '+15%', sub: '硬件复苏'}, {c: '西安', r: '+11%', sub: '航天军工'}, {c: '苏州', r: '+10%', sub: '智能制造'}
+            ]
+        },
+        'ai': {
+            data: [
+                {name: '北京', value: 45000}, {name: '上海', value: 42000}, {name: '天津', value: 28000}, {name: '重庆', value: 27000},
+                {name: '河北', value: 20000}, {name: '山西', value: 19000}, {name: '辽宁', value: 21000}, {name: '吉林', value: 19500},
+                {name: '黑龙江', value: 18000}, {name: '江苏', value: 35000}, {name: '浙江', value: 40000}, {name: '安徽', value: 25000},
+                {name: '福建', value: 26000}, {name: '江西', value: 20500}, {name: '山东', value: 24000}, {name: '河南', value: 19500},
+                {name: '湖北', value: 28000}, {name: '湖南', value: 26000}, {name: '广东', value: 39000}, {name: '海南', value: 21000},
+                {name: '四川', value: 30000}, {name: '贵州', value: 18500}, {name: '云南', value: 19000}, {name: '陕西', value: 27500},
+                {name: '甘肃', value: 17500}, {name: '青海', value: 18000}, {name: '台湾', value: 35000}, {name: '内蒙古', value: 18500},
+                {name: '广西', value: 19500}, {name: '西藏', value: 18000}, {name: '宁夏', value: 18500}, {name: '新疆', value: 19000},
+                {name: '香港', value: 50000}, {name: '澳门', value: 40000}
+            ],
+            top: { city: '北京', salary: '45.0k' },
+            scatter: [
+                {name: '北京', value: 45000}, {name: '上海', value: 42000}, {name: '杭州', value: 40500},
+                {name: '深圳', value: 39000}, {name: '合肥', value: 35000}
+            ],
+            ranking: [
+                {c: '北京', v: 45.0, p: 100}, {c: '上海', v: 42.0, p: 93}, {c: '杭州', v: 40.5, p: 90},
+                {c: '深圳', v: 39.0, p: 86}, {c: '合肥', v: 35.0, p: 77}, {c: '苏州', v: 34.2, p: 75}
+            ],
+            growth: [
+                {c: '合肥', r: '+22%', sub: '科大讯飞'}, {c: '杭州', r: '+18%', sub: '阿里系'}, {c: '南京', r: '+16%', sub: '高校科研'}
+            ]
+        }
+    };
+
+    function renderMap(type) {
+        const currentData = mapDataMap[type];
+
+        mapChart.setOption({
+            tooltip: {
+                show: true,
+                formatter: p => {
+                    if (p.componentType === 'series' && p.seriesType === 'map') {
+                        return `<div class="text-xs font-bold p-1 bg-white/95 rounded border border-slate-100 shadow-sm text-slate-700">
+                                    ${p.name}<br/>
+                                    <span class="text-indigo-600">¥${(p.value).toLocaleString()}</span>
+                                    <div class="text-xs text-slate-500 mt-1">热门: Java, Go</div>
+                                </div>`;
+                    }
+                    if (p.componentType === 'series' && p.seriesType === 'effectScatter') {
+                         return `<div class="text-xs font-bold p-1 bg-indigo-600 text-white rounded shadow-sm">
+                                    ${p.name} (核心枢纽)<br/>
+                                    <span class="font-mono">¥${(p.value[2]).toLocaleString()}</span>
+                                </div>`;
+                    }
+                    return '';
+                },
+                padding: 0, backgroundColor: 'transparent', borderWidth: 0
+            },
+            visualMap: {
+                show: true,
+                right: '20',
+                bottom: '20',
+                text: ['High', 'Low'],
+                textStyle: { fontSize: 10, color: '#64748b' }, // 字体加大
+                itemWidth: 10,
+                itemHeight: 60,
+                min: 15000,
+                max: 45000,
+                inRange: {
+                    color: ['#eef2ff', '#c7d2fe', '#a5b4fc', '#818cf8', '#6366f1', '#4338ca']
+                },
+                calculable: true
+            },
+            geo: {
+                map: 'china', roam: true, zoom: 1.2, top: 'center', label: { show: false },
+                itemStyle: {
+                    areaColor: '#f8fafc',
+                    borderColor: '#94a3b8',
+                    borderWidth: 0.5,
+                    shadowColor: 'rgba(0, 0, 0, 0.1)',
+                    shadowBlur: 5
+                },
+                emphasis: {
+                    itemStyle: {
+                        areaColor: '#c7d2fe',
+                        shadowBlur: 10,
+                        shadowColor: 'rgba(0, 0, 0, 0.2)'
+                    }
+                }
+            },
+            series: [
+                {
+                    type: 'map',
+                    map: 'china',
+                    geoIndex: 0,
+                    data: currentData.data,
+                    select: { disabled: true }
+                },
+                {
+                    type: 'effectScatter',
+                    coordinateSystem: 'geo',
+                    data: convertScatterData(currentData.scatter),
+                    symbolSize: 8,
+                    showEffectOn: 'render',
+                    rippleEffect: {
+                        brushType: 'fill',
+                        scale: 3,
+                        period: 3
+                    },
+                    itemStyle: {
+                        color: '#06b6d4',
+                        shadowBlur: 10,
+                        shadowColor: '#333'
+                    },
+                    zlevel: 1
+                }
+            ]
+        });
+
+        document.getElementById('map-top-city').innerText = `${currentData.top.city} ${currentData.top.salary}`;
+
+        // 更新排行榜 (TOP 6) - 优化字体
+        const salaryHtml = currentData.ranking.map((item, idx) => {
+            let rankIcon = `<span class="w-4 h-4 rounded flex items-center justify-center bg-slate-100 text-slate-500 font-mono text-[10px] font-bold">${idx + 1}</span>`;
+            if (idx === 0) rankIcon = `<span class="w-4 h-4 rounded flex items-center justify-center bg-yellow-100 text-yellow-600 shadow-sm font-bold">1</span>`;
+            if (idx === 1) rankIcon = `<span class="w-4 h-4 rounded flex items-center justify-center bg-slate-200 text-slate-600 shadow-sm font-bold">2</span>`;
+            if (idx === 2) rankIcon = `<span class="w-4 h-4 rounded flex items-center justify-center bg-orange-100 text-orange-600 shadow-sm font-bold">3</span>`;
+
+            return `
+            <div class="group cursor-pointer">
+                <div class="flex justify-between items-center mb-1">
+                    <div class="flex items-center gap-2">
+                        ${rankIcon}
+                        <span class="text-xs font-bold text-slate-700">${item.c}</span>
+                    </div>
+                    <span class="text-xs font-mono font-black text-blue-600">${item.v}k</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-blue-400 to-indigo-500 rounded-full progress-bar-fill opacity-90 group-hover:opacity-100 transition-opacity" style="--width: ${item.p}%"></div>
+                </div>
+            </div>`;
+        }).join('');
+        document.getElementById('salary-rank-list').innerHTML = salaryHtml;
+
+        // 更新涨幅榜 - 优化字体
+        const growthHtml = currentData.growth.map(item => `
+            <div class="flex justify-between items-center px-2 py-1.5 bg-white rounded-lg border border-slate-100 hover:border-emerald-200 hover:shadow-sm transition-all cursor-pointer group">
+                <div>
+                    <div class="text-xs font-bold text-slate-700 group-hover:text-emerald-700 transition-colors">${item.c}</div>
+                    <div class="text-[10px] text-slate-500 leading-none mt-0.5">${item.sub}</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs font-black text-emerald-500 flex items-center justify-end gap-0.5">
+                        <i class="fas fa-arrow-trend-up text-[10px]"></i> ${item.r}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('growth-rank-list').innerHTML = growthHtml;
+    }
+
+    function updateTopCity(city, salary) {
+        let displaySalary = salary;
+        if (typeof salary === 'number') {
+            displaySalary = (salary / 1000).toFixed(1) + 'k';
+        }
+        document.getElementById('map-top-city').innerHTML = `${city} <span class="text-indigo-600">${displaySalary}</span>`;
+    }
+
+    renderMap('all');
+
+    document.querySelectorAll('.map-filter').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.map-filter').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            renderMap(e.target.dataset.role);
+        });
+    });
+
+    mapChart.on('click', function (params) {
+        if (params.componentType === 'series') {
+            const name = params.name;
+            let val = params.value;
+            let salary = Array.isArray(val) ? val[2] : val;
+
+            if (salary) {
+                updateTopCity(name, salary);
+            }
+        }
+    });
+
+    // 3. Tech Chart - 优化 Axis 字体
+    const techChart = echarts.init(document.getElementById('tech-chart'));
+    function renderTech(type) {
+        const data = {
+            'backend': [95, 92, 88, 85, 80, 76, 70],
+            'frontend': [96, 94, 90, 88, 85, 82, 80],
+            'ai': [100, 98, 95, 92, 90, 88, 85],
+            'cloud': [92, 90, 88, 86, 84, 80, 78],
+            'data': [90, 88, 85, 83, 80, 78, 75]
+        }[type];
+        const labels = {
+            'backend': ['Java', 'Go', 'Python', 'Spring', 'C++', 'Rust', 'C#'],
+            'frontend': ['React', 'Vue', 'TS', 'Next', 'Tailwind', 'Vite', 'Ang'],
+            'ai': ['LLM', 'RAG', 'PyTorch', 'LangChain', 'CUDA', 'Agent', 'CV'],
+            'cloud': ['K8s', 'Docker', 'AWS', 'Terra', 'Prom', 'Istio', 'Azure'],
+            'data': ['Spark', 'Flink', 'Kafka', 'ClickHouse', 'Hadoop', 'dbt', 'Hive']
+        }[type];
+
+        techChart.setOption({
+            grid: { top: '3%', left: '2%', right: '15%', bottom: '2%', containLabel: true },
+            xAxis: { show: false },
+            yAxis: {
+                type: 'category',
+                data: labels,
+                inverse: true,
+                axisLine: {show:false}, axisTick:{show:false},
+                axisLabel: {fontSize: 11, color:'#64748b', fontWeight: '600'} // 字体加大
+            },
+            series: [{
+                type: 'bar',
+                data: data,
+                barWidth: 6,
+                barCategoryGap: '40%',
+                itemStyle: { borderRadius: [0,3,3,0], color: new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0, color:'#60a5fa'},{offset:1, color:'#2563eb'}]) },
+                label: { show: true, position: 'right', fontSize: 10, color: '#94a3b8', formatter: '{c}' },
+                showBackground: true, backgroundStyle: { color: '#f1f5f9', borderRadius:[0,3,3,0] }
+            }]
+        });
+    }
+    renderTech('backend');
+    document.querySelectorAll('.tech-tab').forEach(t => t.addEventListener('click', e => {
+        document.querySelectorAll('.tech-tab').forEach(i => i.classList.remove('active'));
+        e.target.classList.add('active');
+        renderTech(e.target.dataset.type);
+    }));
+
+    // 4. Fortune & Tips
+    const card = document.getElementById('fortune-card-inner');
+    document.getElementById('fortune-trigger').addEventListener('click', () => {
+        if(!card.classList.contains('is-flipped')) {
+            const r = [{t:"大吉",d:"宜谈薪"}, {t:"中吉",d:"宜摸鱼"}, {t:"上签",d:"宜面试"}][Math.floor(Math.random()*3)];
+            document.getElementById('fortune-result').innerText = r.t;
+            document.getElementById('fortune-desc').innerText = r.d;
+            card.classList.add('is-flipped');
+        }
+    });
+
+    // 5. Tips - Optimized Font
+    const tips = [
+        { text: "面试回答要遵循 STAR 法则：情境、任务、行动、结果。", tag: "技巧" },
+        { text: "向上管理的核心不是拍马屁，而是超出预期的交付。", tag: "思维" }
+    ];
+
+    function createTipHtml(tip) {
+        return `
+            <div class="h-full flex flex-col justify-center px-2 py-1.5 bg-slate-50/50 rounded-lg border border-slate-100/60 shadow-sm relative group cursor-default hover:bg-white hover:shadow-md transition-all duration-300">
+                <i class="fas fa-quote-left absolute top-1 left-1.5 text-[10px] text-slate-300"></i>
+                <div class="text-xs font-bold text-slate-700 leading-relaxed text-justify px-1 z-10">
+                    ${tip.text}
+                </div>
+                <div class="mt-1.5 text-right">
+                    <span class="text-[10px] font-black text-amber-500 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100 tracking-wide uppercase"># ${tip.tag}</span>
+                </div>
+            </div>
+        `;
+    }
+    document.getElementById('tips-left-col').innerHTML = createTipHtml(tips[0]);
+    document.getElementById('tips-right-col').innerHTML = createTipHtml(tips[1]);
+
+
+    // 6. Live Feed - Optimized Font
+    const colors = ['bg-red-500', 'bg-blue-500', 'bg-orange-500', 'bg-green-500', 'bg-purple-500', 'bg-indigo-500', 'bg-teal-500'];
+    const items = [
+        {r:"Java架构师",c:"字节跳动",s:"50k"},
+        {r:"前端负责人",c:"美团点评",s:"45k"},
+        {r:"Go高级开发",c:"腾讯科技",s:"35k"},
+        {r:"算法专家",c:"阿里巴巴",s:"60k"},
+        {r:"产品专家",c:"小红书",s:"38k"},
+        {r:"测试开发",c:"网易游戏",s:"28k"},
+        {r:"运维总监",c:"京东",s:"55k"}
+    ];
+
+    const feedHtml = items.map((i, idx) => {
+        const color = colors[idx % colors.length];
+        return `
+        <div class="flex justify-between items-center bg-white/60 p-2 rounded-lg border border-slate-50 hover:bg-white transition-colors cursor-pointer group mb-2">
+            <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-md ${color} flex items-center justify-center text-white text-[10px] font-black shadow-sm shrink-0">
+                    ${i.c.substring(0,1)}
+                </div>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-[11px] font-bold text-slate-700 leading-tight group-hover:text-blue-600 transition-colors">${i.r}</span>
+                    <span class="text-[10px] text-slate-500 leading-tight truncate scale-95 origin-left mt-0.5">${i.c}</span>
+                </div>
+            </div>
+            <span class="font-black text-xs text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded ml-2">${i.s}</span>
+        </div>`;
+    }).join('');
+
+    document.getElementById('feed-list-1').innerHTML = feedHtml;
+    document.getElementById('feed-list-2').innerHTML = feedHtml;
+
+    // 7. Hot Search - Optimized Font
+    const hotData = [
+        { rank: 1, title: "DeepSeek 岗位爆发", heat: "234w", trend: "up" },
+        { rank: 2, title: "2025 春招薪资预测", heat: "189w", trend: "up" },
+        { rank: 3, title: "互联网大厂裁员", heat: "156w", trend: "down" },
+        { rank: 4, title: "AI 提示词工程师", heat: "120w", trend: "new" },
+        { rank: 5, title: "鸿蒙开发急缺", heat: "98w", trend: "stable" }
+    ];
+
+    const hotListHtml = hotData.map(item => {
+        let rankStyle = "bg-slate-100 text-slate-500";
+        if (item.rank === 1) rankStyle = "bg-gradient-to-br from-yellow-300 to-amber-500 text-white shadow-sm shadow-amber-200";
+        if (item.rank === 2) rankStyle = "bg-gradient-to-br from-slate-300 to-slate-400 text-white shadow-sm shadow-slate-200";
+        if (item.rank === 3) rankStyle = "bg-gradient-to-br from-orange-200 to-orange-400 text-white shadow-sm shadow-orange-100";
+
+        let trendIcon = "";
+        if(item.trend === 'up') trendIcon = '<i class="fas fa-arrow-up text-[10px] text-rose-500"></i>';
+        if(item.trend === 'down') trendIcon = '<i class="fas fa-arrow-down text-[10px] text-green-500"></i>';
+        if(item.trend === 'new') trendIcon = '<span class="text-[10px] text-blue-500 font-bold px-1 bg-blue-50 rounded">NEW</span>';
+        if(item.trend === 'stable') trendIcon = '<i class="fas fa-minus text-[10px] text-slate-400"></i>';
+
+        return `
+            <div class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hot-item-hover transition-all bg-white/40 hover:bg-white hover:shadow-sm group">
+                <div class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black hot-rank-badge ${rankStyle} shrink-0">
+                    ${item.rank}
+                </div>
+                <div class="flex-1 min-w-0 flex flex-col">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[11px] font-bold text-slate-700 truncate group-hover:text-indigo-600 transition-colors">${item.title}</span>
+                        ${trendIcon}
+                    </div>
+                    <div class="w-full h-1 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                        <div class="h-full bg-indigo-400 opacity-20 group-hover:opacity-100 transition-all duration-500" style="width: ${Math.random() * 40 + 60}%"></div>
+                    </div>
+                </div>
+                <div class="text-[10px] font-bold text-slate-400 group-hover:text-slate-600 transition-colors w-10 text-right">${item.heat}</div>
+            </div>
+        `;
+    }).join('');
+
+    document.getElementById('hot-search-list').innerHTML = hotListHtml;
+
+    // 8. Top Questions Data & Rendering - Optimized
+    const questionData = [
+        { title: "Redis 缓存穿透/击穿/雪崩", tag: "Backend", count: "532人", color: "text-blue-500", bg: "bg-blue-50" },
+        { title: "React Fiber 架构原理解析", tag: "Frontend", count: "Top 5%", color: "text-cyan-500", bg: "bg-cyan-50" },
+        { title: "Transformer 自注意力机制", tag: "AI", count: "必考", color: "text-purple-500", bg: "bg-purple-50" },
+        { title: "MySQL 索引优化与 B+ 树", tag: "DB", count: "420人", color: "text-orange-500", bg: "bg-orange-50" },
+        { title: "TCP 三次握手与四次挥手", tag: "Network", count: "基础", color: "text-slate-500", bg: "bg-slate-100" },
+        { title: "Vue3 响应式原理与 Proxy", tag: "Frontend", count: "Hot", color: "text-green-500", bg: "bg-green-50" },
+        { title: "JVM 内存模型与 GC 算法", tag: "Java", count: "难点", color: "text-red-500", bg: "bg-red-50" }
+    ];
+
+    const questionsHtml = questionData.map(q => `
+        <div class="p-2 bg-white/60 rounded-lg border border-slate-100/80 hover:bg-white hover:shadow-sm hover:border-slate-200 transition-all cursor-pointer group list-item-hover">
+            <div class="flex justify-between items-start mb-1">
+                <div class="text-xs font-bold text-slate-700 leading-snug group-hover:text-rose-500 transition-colors line-clamp-1">${q.title}</div>
+                <i class="fas fa-angle-right text-[10px] text-slate-400 mt-0.5 group-hover:text-rose-300 transition-colors"></i>
+            </div>
+            <div class="flex gap-1.5 items-center">
+                <span class="text-[10px] text-slate-500 font-semibold bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200/50">${q.tag}</span>
+                <span class="text-[10px] ${q.color} ${q.bg} px-1.5 py-0.5 rounded font-bold">${q.count}</span>
+            </div>
+        </div>
+    `).join('');
+    document.getElementById('top-questions-list').innerHTML = questionsHtml;
+
+    // 9. Interview Insights Data & Rendering - Optimized
+    const insightsData = [
+        { company: "字节跳动", role: "商业化-后端", initial: "节", color: "bg-teal-50 text-teal-600", note: "三面挂，手撕代码没写出来..." },
+        { company: "美团", role: "到家-前端专家", initial: "团", color: "bg-yellow-50 text-yellow-600", note: "注重项目难点，考察性能优化..." },
+        { company: "腾讯", role: "PCG-Golang", initial: "鹅", color: "bg-blue-50 text-blue-600", note: "二面主要问了微服务治理..." },
+        { company: "阿里巴巴", role: "淘天-Java P6", initial: "猫", color: "bg-orange-50 text-orange-600", note: "并发场景问的很深，准备不足..." },
+        { company: "快手", role: "主站-算法", initial: "快", color: "bg-rose-50 text-rose-600", note: "动态规划题是原题，运气不错..." },
+        { company: "拼多多", role: "数仓建设", initial: "拼", color: "bg-red-50 text-red-600", note: "面试官很专业，数仓分层问的细..." }
+    ];
+
+    const insightsHtml = insightsData.map(item => `
+        <div class="flex gap-2 p-2 bg-white/60 rounded-lg border border-slate-100/80 hover:bg-white hover:shadow-sm transition-all cursor-pointer group list-item-hover">
+            <div class="w-7 h-7 rounded-lg ${item.color} flex items-center justify-center text-xs font-black shrink-0 border border-current/10 shadow-sm">
+                ${item.initial}
+            </div>
+            <div class="flex-1 min-w-0 flex flex-col justify-center">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-xs font-bold text-slate-700 truncate group-hover:text-blue-600 transition-colors">${item.company}</span>
+                    <span class="text-[10px] text-slate-500 bg-slate-50 px-1 rounded truncate max-w-[60px]">${item.role}</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-0.5 line-clamp-1 leading-tight group-hover:text-slate-600">
+                    ${item.note}
+                </div>
+            </div>
+        </div>
+    `).join('');
+    document.getElementById('interview-insights-list').innerHTML = insightsHtml;
+
+    window.addEventListener('resize', () => { mapChart.resize(); techChart.resize(); });
+});
+</script>
+{% endblock %}
+

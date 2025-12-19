@@ -1,0 +1,123 @@
+{% extends 'article/base.html' %}
+{% load blog_tags %}
+{% load cache %}
+
+{% block header %}
+    <title>友情链接 | {{ SITE_DESCRIPTION }}</title>
+    <!-- ... SEO Meta tags ... -->
+{% endblock %}
+
+{% block content %}
+    <div id="primary" class="site-content w-full bg-gray-50/50">
+        <div id="content" role="main" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
+
+            <!-- 头部：更具亲和力的文案与排版 -->
+            <header class="text-center mb-16 relative">
+                <!-- 装饰性背景元素 -->
+                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-blue-100 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
+                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-purple-100 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000 ml-12"></div>
+
+                <div class="relative">
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">
+                        朋友圈 <span class="text-blue-500">.</span>
+                    </h1>
+                    <p class="text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
+                        链接有趣的大脑，探索未知的领域。
+                        <br class="hidden md:block" />
+                        欢迎交换友链，一起构建更开放的 Web。
+                    </p>
+                </div>
+            </header>
+
+            <!-- 链接卡片网格 -->
+            <div class="entry-content">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for obj in object_list %}
+                        <!--
+                           使用 cycle 标签循环生成不同的颜色主题
+                           这样即使没有头像，列表看起来也会五彩斑斓
+                        -->
+                        <a href="{{ obj.link }}" target="_blank" rel="noopener noreferrer"
+                           class="group relative flex items-center p-5 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ease-out overflow-hidden">
+
+                            <!-- 悬停时背景微光效果 -->
+                            <div class="absolute inset-0 bg-gradient-to-r from-transparent via-gray-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 transform -skew-x-12 translate-x-[-100%] group-hover:translate-x-[100%]"></div>
+
+                            <!-- 头像/图标部分 -->
+                            <div class="flex-shrink-0 mr-5 relative z-10">
+                                {% if obj.avatar %}
+                                    <img class="h-14 w-14 rounded-xl object-cover shadow-sm group-hover:scale-110 transition-transform duration-300 ease-spring" src="{{ obj.avatar }}" alt="{{ obj.name }}">
+                                {% else %}
+                                    <!-- 动态颜色生成 -->
+                                    <div class="h-14 w-14 rounded-xl flex items-center justify-center text-xl font-bold shadow-sm group-hover:scale-110 transition-transform duration-300 ease-spring
+                                        {% cycle 'bg-red-50 text-red-500' 'bg-orange-50 text-orange-500' 'bg-green-50 text-green-500' 'bg-blue-50 text-blue-500' 'bg-purple-50 text-purple-500' 'bg-pink-50 text-pink-500' %}">
+                                        {{ obj.name|slice:":1"|upper }}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- 内容部分 -->
+                            <!-- min-w-0 是 Flex 布局中防止子元素溢出的关键 -->
+                            <div class="flex-1 min-w-0 relative z-10">
+                                <h3 class="text-lg font-bold text-gray-800 group-hover:text-blue-600 transition-colors truncate">
+                                    {{ obj.name }}
+                                </h3>
+
+                                {% if obj.description %}
+                                    <!-- 增加 break-all 防止纯英文长单词/URL 撑破 -->
+                                    <p class="mt-1 text-sm text-gray-500 line-clamp-1 break-all group-hover:text-gray-600 transition-colors">
+                                        {{ obj.description }}
+                                    </p>
+                                {% else %}
+                                    <!-- 增加 max-w-full 限制 inline-block 宽度 -->
+                                    <p class="mt-1 text-xs text-gray-400 truncate font-mono bg-gray-50 inline-block max-w-full px-2 py-0.5 rounded-md align-middle">
+                                        {{ obj.link }}
+                                    </p>
+                                {% endif %}
+                            </div>
+
+                            <!-- 右侧互动箭头 -->
+                            <div class="absolute right-4 top-1/2 transform -translate-y-1/2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                                <svg class="w-5 h-5 text-gray-300 group-hover:text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                </svg>
+                            </div>
+                        </a>
+                    {% empty %}
+                        <div class="col-span-full py-20 text-center">
+                            <div class="inline-block p-4 rounded-full bg-gray-50 mb-4 animate-bounce">
+                                <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-medium text-gray-900">暂无友链</h3>
+                            <p class="mt-1 text-gray-500">快来申请成为第一个伙伴吧！</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 补充 CSS：用于平滑回弹动画 -->
+    <style>
+        .ease-spring {
+            transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes blob {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            33% { transform: translate(-50%, -50%) scale(1.1); }
+            66% { transform: translate(-50%, -50%) scale(0.9); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        .animate-blob {
+            animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+            animation-delay: 2s;
+        }
+    </style>
+
+{% endblock %}
+
+{% block sidebar %}
+    {% load_sidebar user 'i' %}
+{% endblock %}

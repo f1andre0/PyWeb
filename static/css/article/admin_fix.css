@@ -1,0 +1,134 @@
+/*!* 扩展编辑器容器宽度和高度 *!*/
+/*.editormd {*/
+/*    width: 110% !important;*/
+/*    min-width: 200px !important;*/
+/*    min-height: 400px !important;*/
+/*}*/
+
+/*!* 保证编辑区高度 *!*/
+/*.editormd .CodeMirror,*/
+/*.editormd .CodeMirror-scroll {*/
+/*    min-height: 400px !important;*/
+/*}*/
+
+/*!* 修复 SimpleUI 表单宽度限制 *!*/
+/*.simpleui-form .form-row textarea,*/
+/*.field-body {*/
+/*    width: 100% !important;*/
+/*}*/
+
+/*!* 工具栏完整显示，不折行 *!*/
+/*.editormd .editormd-toolbar {*/
+/*    overflow: visible !important;*/
+/*    white-space: nowrap !important;*/
+/*}*/
+
+/* static/css/fix_mdeditor.css */
+
+/* static/css/fix_mdeditor.css */
+
+/* static/css/fix_mdeditor.css */
+
+/* 1. 编辑器外层 Widget */
+/*.django-mdeditor-widget {*/
+/*    display: block !important;*/
+/*    width: 100% !important;*/
+/*    z-index: 100;*/
+/*}*/
+
+/* 2. Editor.md 核心框 */
+.editormd {
+    position: relative !important;
+    width: 100% !important;
+    height: 600px !important;
+    min-height: 600px !important;
+    padding-top: 40px !important; /* 工具栏占位 */
+    box-sizing: border-box !important;
+    -webkit-box-sizing: border-box !important;
+    border: 1px solid #ddd;
+    /* 防止屏幕太小导致工具栏换行太丑，给个最小宽度 */
+    min-width: 1300px !important;
+}
+
+/*!* 3. 工具栏 *!*/
+/*.editormd-toolbar {*/
+/*    position: absolute !important;*/
+/*    top: 0 !important;*/
+/*    left: 0 !important;*/
+/*    width: 100% !important;*/
+/*    height: 40px !important;*/
+/*    background: #fff !important;*/
+/*    border-bottom: 1px solid #ddd !important;*/
+/*    z-index: 10 !important;*/
+/*    white-space: nowrap !important;*/
+/*    overflow: visible !important;*/
+/*}*/
+
+/*!* 4. 左侧代码区 (0% ~ 50%) *!*/
+.editormd > .CodeMirror {
+    position: absolute !important;
+    top: 40px !important;
+    left: 0 !important;
+    /*width: 50% !important;*/
+    height: calc(100% - 40px) !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    border-right: 1px solid #eee !important;
+}
+
+/*!* 5. 右侧预览区 (50% ~ 100%) *!*/
+/*.editormd > .editormd-preview {*/
+/*    position: absolute !important;*/
+/*    display: block !important;*/
+/*    top: 40px !important;*/
+/*    left: 50% !important;*/
+/*    width: 50% !important;*/
+/*    height: calc(100% - 40px) !important;*/
+/*    padding: 15px !important;*/
+/*    box-sizing: border-box !important;*/
+/*    background: #fff !important;*/
+/*    border-left: 1px solid #ddd !important;*/
+/*    z-index: 5 !important;*/
+/*    overflow-y: auto !important;*/
+/*}*/
+
+/*!* 6. 隐藏拖拽条 *!*/
+/*.editormd-resize-handle {*/
+/*    display: none !important;*/
+/*}*/
+
+/*!* 7. 全屏模式 *!*/
+/*.editormd-fullscreen {*/
+/*    position: fixed !important;*/
+/*    top: 0 !important;*/
+/*    left: 0 !important;*/
+/*    width: 100vw !important;*/
+/*    height: 100vh !important;*/
+/*    z-index: 99999 !important;*/
+/*    padding-top: 40px !important;*/
+/*}*/
+
+/* =======================================================
+   PART 3: 暴力撑开父级栅格 (解决“不够宽”的终极杀手锏)
+   ======================================================= */
+
+/* 1. 找到任何包含编辑器的“栅格列”，强制设为 100% */
+/* 注意：:has 选择器支持 Chrome 105+, Edge, Safari, Firefox 121+ */
+/*div[class*="el-col"]:has(.django-mdeditor-widget) {*/
+/*    width: 100% !important;*/
+/*    max-width: 100% !important;*/
+/*    flex: 0 0 100% !important;*/
+/*}*/
+
+/*!* 2. 找到包含编辑器的“表单行”，去除 Flex 限制 *!*/
+/*.el-form-item:has(.django-mdeditor-widget) {*/
+/*    display: block !important;*/
+/*}*/
+
+/*!* 3. 再次确保编辑器本身是满宽的 *!*/
+/*.django-mdeditor-widget {*/
+/*    width: 100% !important;*/
+/*}*/
+
+
+

@@ -1,0 +1,502 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | 我的收藏{% endblock %}
+{% block page_title %}我的职位收藏夹{% endblock %}
+
+{% block extra_head %}
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; min-height: 100vh; overflow-y: auto; }
+
+        /* --- 1. 卡片样式 --- */
+        .job-card {
+            background: #fff; border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); /* 弹性动画 */
+            position: relative; overflow: hidden;
+            cursor: pointer; display: flex; flex-direction: column;
+            opacity: 1; transform: scale(1);
+        }
+        .job-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -6px rgba(0,0,0,0.08);
+            border-color: #c7d2fe;
+        }
+        /* 移除动画：向左滑动淡出 */
+        .job-card.removing {
+            transition: all 0.4s ease;
+            opacity: 0; transform: translateX(-30px);
+            margin-bottom: -100px; /* 收缩占位 */
+            pointer-events: none;
+        }
+
+        .salary-text { color: #ef4444; font-weight: 800; font-size: 18px; font-family: 'Inter', sans-serif; }
+        .tag-base {
+            font-size: 11px; padding: 3px 8px; border-radius: 6px;
+            background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0;
+        }
+        .welfare-box {
+            background: linear-gradient(to right, #fffbeb, #fff);
+            border: 1px solid #fef3c7; color: #d97706;
+            font-size: 12px; padding: 6px 12px; border-radius: 8px;
+            display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .btn-fav {
+            width: 36px; height: 36px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            border: 1px solid #fca5a5; background: #fef2f2; color: #ef4444;
+            transition: all 0.2s; cursor: pointer;
+        }
+        .btn-fav:hover { background: #fee2e2; border-color: #ef4444; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2); }
+
+        .btn-detail {
+            border: 1px solid #6366f1; color: #6366f1; background: transparent;
+            padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-detail:hover { background: #eff6ff; }
+
+        /* --- 2. [核心修复] Toast 通知系统 (顶部居中 + 最高层级) --- */
+        #toast-container {
+            position: fixed;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%); /* 绝对居中 */
+            z-index: 9999; /* 确保在所有元素之上 */
+            display: flex; flex-direction: column; gap: 10px;
+            pointer-events: none;
+            width: auto;
+        }
+        .toast-item {
+            pointer-events: auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border-radius: 50px; /* 胶囊状 */
+            padding: 10px 24px;
+            box-shadow: 0 10px 30px -5px rgba(0,0,0,0.15);
+            border: 1px solid #f1f5f9;
+            display: flex; align-items: center; gap: 10px;
+            min-width: 200px; justify-content: center;
+            opacity: 0; transform: translateY(-20px);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .toast-item.show { transform: translateY(0); opacity: 1; }
+
+        .toast-icon {
+            width: 20px; height: 20px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 10px;
+        }
+        .toast-success .toast-icon { background: #10b981; color: #fff; }
+        .toast-error .toast-icon { background: #ef4444; color: #fff; }
+
+        .toast-msg { font-size: 14px; font-weight: 600; color: #334155; }
+
+        /* --- 3. Confirm Modal 确认框 --- */
+        #confirm-modal {
+            position: fixed; inset: 0; z-index: 9998;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: all 0.2s;
+        }
+        #confirm-modal.active { opacity: 1; visibility: visible; }
+
+        .modal-backdrop {
+            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background: #fff; width: 360px; border-radius: 20px; padding: 24px;
+            position: relative; z-index: 10;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transform: scale(0.95); transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        #confirm-modal.active .modal-content { transform: scale(1); }
+
+        .modal-title { font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px; }
+        .modal-text { font-size: 14px; color: #64748b; line-height: 1.5; margin-bottom: 24px; }
+
+        .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
+        .btn-cancel { padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #64748b; background: #f1f5f9; cursor: pointer; transition: 0.2s; }
+        .btn-cancel:hover { background: #e2e8f0; color: #334155; }
+        .btn-confirm { padding: 8px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff; background: #ef4444; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); }
+        .btn-confirm:hover { background: #dc2626; }
+
+        /* --- 4. [核心修复] 分页样式 --- */
+        .pagination-container {
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+            padding: 20px 0;
+        }
+        .page-btn {
+            width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+            border-radius: 12px; background: #fff; border: 1px solid #e2e8f0;
+            color: #64748b; font-weight: 600; cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .page-btn:hover:not(.disabled) { border-color: #818cf8; color: #4f46e5; background: #eef2ff; transform: translateY(-1px); }
+        .page-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3); }
+        .page-btn.disabled { opacity: 0.5; cursor: not-allowed; background: #f8fafc; transform: none; }
+        .pagination-dots { color: #cbd5e1; font-weight: 700; letter-spacing: 2px; }
+
+        /* 滚动条 */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    </style>
+{% endblock %}
+
+{% block main-content %}
+<div id="toast-container"></div>
+
+<div id="confirm-modal">
+    <div class="modal-backdrop" onclick="closeModal()"></div>
+    <div class="modal-content">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0 border border-red-100">
+                <i class="fas fa-trash-alt text-red-500 text-lg"></i>
+            </div>
+            <div>
+                <h3 class="modal-title">取消收藏</h3>
+                <p class="modal-text">确定要将该职位移除吗？<br><span class="text-xs text-slate-400">移除后可在职位列表再次添加。</span></p>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeModal()">取消</button>
+            <button class="btn-confirm" id="btn-confirm-action">确认移除</button>
+        </div>
+    </div>
+</div>
+
+<div class="max-w-6xl mx-auto w-full px-6 py-8 font-sans">
+
+    <div class="flex flex-col md:flex-row justify-between items-end mb-8 border-b border-slate-200 pb-4">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight flex items-center gap-3">
+                <span class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-xl flex items-center justify-center text-lg shadow-lg shadow-indigo-200">
+                    <i class="fas fa-bookmark"></i>
+                </span>
+                我的收藏夹
+            </h1>
+            <p class="text-sm text-slate-500 mt-2 ml-1">
+                已收藏 <span id="totalCount" class="text-indigo-600 font-bold font-mono text-lg mx-1">0</span> 个心仪职位
+            </p>
+        </div>
+
+        <div class="mt-4 md:mt-0">
+            <button onclick="window.location.reload()" class="text-slate-500 hover:text-indigo-600 text-sm font-medium transition flex items-center gap-2 bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm hover:shadow-md">
+                <i class="fas fa-sync-alt"></i> 刷新列表
+            </button>
+        </div>
+    </div>
+
+    <div class="min-h-[500px]">
+
+        <div id="favList" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            </div>
+
+        <div id="loading" class="hidden py-24 text-center">
+            <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-indigo-100 border-t-indigo-600"></div>
+            <p class="text-slate-400 text-sm mt-4 font-medium">正在加载收藏...</p>
+        </div>
+
+        <div id="emptyState" class="hidden py-32 text-center bg-white rounded-2xl border border-dashed border-slate-300">
+            <div class="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="far fa-heart text-slate-300 text-4xl"></i>
+            </div>
+            <h3 class="text-slate-700 font-bold text-lg">收藏夹空空如也</h3>
+            <p class="text-slate-400 text-sm mt-2 mb-6">去职位广场看看，遇到喜欢的职位记得点亮红心哦</p>
+            <a href="/job/list/" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-200 transition">
+                去探索职位
+            </a>
+        </div>
+
+        <div id="pagination" class="pagination-container hidden select-none pb-20">
+            </div>
+    </div>
+
+</div>
+
+{% csrf_token %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let currentPage = 1;
+    const API_URL = '/job/api/favorites/';
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // --- Toast 提示 (顶部居中) ---
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const item = document.createElement('div');
+        const iconClass = type === 'success' ? 'fa-check' : 'fa-exclamation';
+        const colorClass = type === 'success' ? 'toast-success' : 'toast-error';
+
+        item.className = `toast-item ${colorClass}`;
+        item.innerHTML = `
+            <div class="toast-icon"><i class="fas ${iconClass}"></i></div>
+            <div class="toast-msg">${message}</div>
+        `;
+
+        container.appendChild(item);
+
+        setTimeout(() => item.classList.add('show'), 10);
+        setTimeout(() => {
+            item.classList.remove('show');
+            setTimeout(() => item.remove(), 400);
+        }, 2500);
+    }
+
+    // --- Modal 确认框 ---
+    let confirmCallback = null;
+    function showConfirm(onConfirm) {
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.add('active');
+    }
+    function closeModal() {
+        document.getElementById('confirm-modal').classList.remove('active');
+        confirmCallback = null;
+    }
+    document.getElementById('btn-confirm-action').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeModal();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        fetchFavorites();
+    });
+
+    async function fetchFavorites() {
+        const listContainer = document.getElementById('favList');
+        const loading = document.getElementById('loading');
+        const empty = document.getElementById('emptyState');
+        const pagination = document.getElementById('pagination');
+        const totalCount = document.getElementById('totalCount');
+
+        listContainer.innerHTML = '';
+        loading.classList.remove('hidden');
+        empty.classList.add('hidden');
+        pagination.classList.add('hidden');
+
+        try {
+            const res = await fetch(`${API_URL}?page=${currentPage}&page_size=10`);
+            const data = await res.json();
+
+            loading.classList.add('hidden');
+            totalCount.innerText = data.total_count || 0;
+
+            if (data.jobs && data.jobs.length > 0) {
+                renderList(data.jobs);
+                renderPagination(data.page, data.total_pages);
+            } else {
+                empty.classList.remove('hidden');
+            }
+        } catch (err) {
+            console.error(err);
+            loading.classList.add('hidden');
+            showToast('无法加载收藏列表', 'error');
+        }
+    }
+
+    function renderList(jobs) {
+        const container = document.getElementById('favList');
+
+        const html = jobs.map(job => {
+            let tags = [];
+            if (Array.isArray(job.positionLabel)) tags = job.positionLabel;
+            else if (typeof job.positionLabel === 'string') tags = job.positionLabel.replace(/[\[\]']/g, "").split(',').filter(t=>t.trim());
+            const tagsHtml = tags.slice(0, 5).map(t => `<span class="tag-base">${t}</span>`).join('');
+
+            const companyLink = job.companyUrl ? `href="${job.companyUrl}" target="_blank"` : '';
+            const companyHover = job.companyUrl ? 'hover:text-indigo-600 cursor-pointer' : '';
+            const companyTitle = job.companyFullName || job.companyShortName || '公司详情';
+
+            const advantageHtml = job.positionAdvantage
+                ? `<div class="welfare-box" title="${job.positionAdvantage}"><i class="fas fa-gift mr-1"></i>${job.positionAdvantage}</div>`
+                : '';
+
+            let salaryMonthHtml = '';
+            if (job.salaryMonth && job.salaryMonth !== '0' && job.salaryMonth !== '0薪') {
+                const smLabel = job.salaryMonth.includes('薪') ? job.salaryMonth : job.salaryMonth + '薪';
+                salaryMonthHtml = `<span class="ml-2 text-[11px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">${smLabel}</span>`;
+            }
+
+            return `
+            <div class="job-card p-6 group" id="card-${job.id}" onclick="window.open('${job.positionDetailUrl || '#'}', '_blank')">
+
+                <div class="flex-grow">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="pr-4">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-lg font-bold text-slate-800 group-hover:text-indigo-600 transition-colors line-clamp-1" title="${job.positionName}">
+                                    ${job.positionName}
+                                </h3>
+                                ${job.jobNature ? `<span class="text-[11px] text-slate-500 border border-slate-200 px-1.5 rounded">${job.jobNature}</span>` : ''}
+                                ${salaryMonthHtml}
+                            </div>
+                        </div>
+                        <span class="salary-text whitespace-nowrap">${job.salary}</span>
+                    </div>
+
+                    <div class="flex items-center gap-4 text-sm text-slate-500 mb-4">
+                        <span class="flex items-center"><i class="fas fa-map-marker-alt mr-1.5 text-slate-400"></i>${job.city}${job.district ? '·'+job.district : ''}</span>
+                        <span class="w-px h-3.5 bg-slate-300"></span>
+                        <span class="flex items-center"><i class="fas fa-briefcase mr-1.5 text-slate-400"></i>${job.workExperience}</span>
+                        <span class="w-px h-3.5 bg-slate-300"></span>
+                        <span class="flex items-center"><i class="fas fa-graduation-cap mr-1.5 text-slate-400"></i>${job.education}</span>
+                    </div>
+
+                    <div class="mb-5">
+                        <div class="flex flex-wrap gap-2">
+                            ${tagsHtml}
+                        </div>
+                        ${advantageHtml}
+                    </div>
+                </div>
+
+                <div class="-mx-6 -mb-6 bg-slate-50 px-6 py-4 border-t border-slate-100 flex justify-between items-center mt-auto">
+                    <a ${companyLink} class="flex items-center gap-3 max-w-[65%] group/company" onclick="event.stopPropagation()">
+                        <img src="${job.companyLogourl || 'https://via.placeholder.com/64?text=LOGO'}"
+                             class="w-10 h-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
+                             onerror="this.src='https://via.placeholder.com/64?text=LOGO'">
+                        <div class="overflow-hidden">
+                            <div class="text-sm font-bold text-slate-700 truncate ${companyHover}" title="${companyTitle}">
+                                ${job.companyShortName}
+                            </div>
+                            <div class="text-xs text-slate-400 truncate mt-0.5">
+                                ${job.companyField ? job.companyField.split(',')[0] : '行业不限'}
+                                ${job.companySize ? '· ' + job.companySize : ''}
+                            </div>
+                        </div>
+                    </a>
+
+                    <div class="flex items-center gap-3">
+                        <button onclick="handleRemove(event, '${job.id}')"
+                                class="btn-fav group/btn"
+                                title="取消收藏">
+                            <i class="fas fa-trash-alt group-hover:scale-110 transition-transform"></i>
+                        </button>
+
+                        <button class="btn-detail" onclick="window.open('${job.positionDetailUrl || '#'}', '_blank'); event.stopPropagation();">
+                            详情
+                        </button>
+                    </div>
+                </div>
+            </div>
+            `;
+        }).join('');
+
+        container.innerHTML = html;
+    }
+
+    function renderPagination(current, total) {
+        const container = document.getElementById('pagination');
+        container.classList.remove('hidden');
+        let html = '';
+
+        // Prev
+        const prevDisabled = current === 1 ? 'disabled' : '';
+        html += `<div class="page-btn ${prevDisabled}" onclick="${current>1 ? `changePage(${current-1})` : ''}"><i class="fas fa-chevron-left text-xs"></i></div>`;
+
+        // Logic
+        let pages = [];
+        if (total <= 7) {
+            for(let i=1; i<=total; i++) pages.push(i);
+        } else {
+            if (current <= 4) {
+                pages = [1, 2, 3, 4, 5, '...', total];
+            } else if (current >= total - 3) {
+                pages = [1, '...', total-4, total-3, total-2, total-1, total];
+            } else {
+                pages = [1, '...', current-1, current, current+1, '...', total];
+            }
+        }
+
+        pages.forEach(p => {
+            if (p === '...') {
+                html += `<span class="pagination-dots">...</span>`;
+            } else {
+                const active = p === current ? 'active' : '';
+                html += `<div class="page-btn ${active}" onclick="changePage(${p})">${p}</div>`;
+            }
+        });
+
+        // Next
+        const nextDisabled = current === total ? 'disabled' : '';
+        html += `<div class="page-btn ${nextDisabled}" onclick="${current<total ? `changePage(${current+1})` : ''}"><i class="fas fa-chevron-right text-xs"></i></div>`;
+
+        container.innerHTML = html;
+    }
+
+    function changePage(page) {
+        if(page < 1) return;
+        currentPage = page;
+        fetchFavorites();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleRemove(e, jobId) {
+        e.stopPropagation();
+
+        // 调用模拟框
+        showConfirm(async () => {
+            const card = document.getElementById(`card-${jobId}`);
+
+            try {
+                const res = await fetch(`/job/favorite/toggle/${jobId}/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') }
+                });
+                const data = await res.json();
+
+                if (data.code === 200) {
+                    // 移除动效
+                    card.classList.add('removing');
+                    setTimeout(() => {
+                        card.remove();
+                        // 更新计数
+                        const countEl = document.getElementById('totalCount');
+                        let count = parseInt(countEl.innerText);
+                        countEl.innerText = Math.max(0, count - 1);
+
+                        // 检查空状态
+                        if(document.getElementById('favList').children.length === 0) {
+                            if(currentPage > 1) {
+                                changePage(currentPage - 1);
+                            } else {
+                                document.getElementById('emptyState').classList.remove('hidden');
+                                document.getElementById('pagination').classList.add('hidden');
+                            }
+                        }
+                    }, 400);
+                    showToast('已取消收藏');
+                } else {
+                    showToast(data.msg, 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('网络请求失败', 'error');
+            }
+        });
+    }
+</script>
+{% endblock %}

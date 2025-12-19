@@ -1,0 +1,27 @@
+{% load blog_tags %}
+
+{# 1. 先执行查询，获取子节点 #}
+{% query nav_category_list parent_category=node as children %}
+
+{# 2. 根据查询结果，决定是否添加 'has-dropdown' 类 #}
+<li class="nav-item {% if children %}has-dropdown{% endif %}" id="menu-item-{{ node.pk }}">
+
+    <a href="{{ node.get_absolute_url }}" class="nav-link">
+        {{ node.name }}
+
+        {# 3. 如果有子菜单，显示精致的 SVG 箭头 #}
+        {% if children %}
+            <svg class="nav-arrow" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        {% endif %}
+    </a>
+
+    {# 4. 递归渲染子菜单 #}
+    {% if children %}
+        <ul class="sub-menu">
+            {% for child in children %}
+                {# 递归调用自身，渲染下一级 #}
+                {% include "article/nav_node.html" with node=child %}
+            {% endfor %}
+        </ul>
+    {% endif %}
+</li>

@@ -1,0 +1,196 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block extra_head %}
+<style>
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-in-up { animation: slideInUp 0.6s ease-out; }
+.animate-fade-in-up { animation: slideInUp 0.5s ease-out; }
+</style>
+{% endblock %}
+
+{% block main-content %}
+<div class="max-w-4xl mx-auto p-8 bg-white rounded-3xl shadow-2xl border border-slate-100 animate-slide-in-up">
+
+    <h1 class="text-3xl font-extrabold text-slate-800 mb-6 flex items-center gap-3">
+        <i class="fas fa-magic text-brand-600"></i> AI 智能岗位推荐
+    </h1>
+    <p class="text-slate-500 mb-8">请填写以下信息，AI 将为您量身定制最佳职位推荐。</p>
+
+    <div id="cs-stepper" class="flex justify-between items-center mb-10 relative">
+        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -z-10"></div>
+        <div id="cs-progress-line" class="absolute top-1/2 left-0 h-0.5 bg-brand-500 -z-10 transition-all duration-500 w-0"></div>
+
+        <div class="cs-step-item w-1/3 flex flex-col items-center relative active" data-step="1">
+            <div class="cs-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-white bg-brand-600 transition-all duration-300 shadow-md">1</div>
+            <span class="mt-2 text-sm font-medium text-slate-700 cs-step-label">基本信息</span>
+        </div>
+        <div class="cs-step-item w-1/3 flex flex-col items-center relative" data-step="2">
+            <div class="cs-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-500 bg-slate-200 transition-all duration-300">2</div>
+            <span class="mt-2 text-sm font-medium text-slate-400 cs-step-label">技能与经验</span>
+        </div>
+        <div class="cs-step-item w-1/3 flex flex-col items-center relative" data-step="3">
+            <div class="cs-step-circle w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-500 bg-slate-200 transition-all duration-300">3</div>
+            <span class="mt-2 text-sm font-medium text-slate-400 cs-step-label">偏好设置</span>
+        </div>
+    </div>
+
+    <form id="recommendation-form" class="space-y-6">
+        <div class="cs-form-step p-6 border border-slate-200 rounded-xl bg-slate-50/50 transition-all duration-500" data-step="1">
+            <h3 class="text-xl font-semibold text-slate-700 mb-4 border-b pb-2 border-slate-200">1. 个人背景</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">期望职位类型 <span class="text-red-500">*</span></label>
+                    <select id="job_type" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg">
+                        <option value="">请选择</option>
+                        <option value="software">软件开发/工程</option>
+                        <option value="data">数据科学/分析</option>
+                        <option value="design">产品/设计</option>
+                        <option value="marketing">市场/运营</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">最高学历 <span class="text-red-500">*</span></label>
+                    <select id="education" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg">
+                        <option value="bachelor">本科</option>
+                        <option value="master">硕士</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="cs-form-step hidden p-6 border border-slate-200 rounded-xl bg-slate-50/50 transition-all duration-500" data-step="2">
+            <h3 class="text-xl font-semibold text-slate-700 mb-4 border-b pb-2 border-slate-200">2. 核心技能</h3>
+            <div>
+                <label class="block text-sm font-medium text-slate-600 mb-2">技能 (逗号分隔) <span class="text-red-500">*</span></label>
+                <textarea id="skills" required rows="3" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg" placeholder="例如: Python, Django, React"></textarea>
+            </div>
+        </div>
+
+        <div class="cs-form-step hidden p-6 border border-slate-200 rounded-xl bg-slate-50/50 transition-all duration-500" data-step="3">
+            <h3 class="text-xl font-semibold text-slate-700 mb-4 border-b pb-2 border-slate-200">3. 偏好</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">期望城市 <span class="text-red-500">*</span></label>
+                    <input type="text" id="city" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg" placeholder="例如: 深圳">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">期望年薪 (万)</label>
+                    <input type="text" id="salary" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg" placeholder="例如: 30">
+                </div>
+            </div>
+        </div>
+
+        <div class="pt-6 flex justify-between border-t border-slate-200">
+            <button type="button" id="prev-btn" class="px-6 py-2.5 bg-slate-100 text-slate-600 rounded-xl hover:bg-slate-200" disabled>上一步</button>
+            <button type="button" id="next-btn" class="px-6 py-2.5 bg-brand-600 text-white rounded-xl hover:bg-brand-700">下一步</button>
+            <button type="submit" id="submit-btn" class="hidden px-8 py-2.5 bg-green-600 text-white rounded-xl hover:bg-green-700">立即推荐</button>
+        </div>
+    </form>
+
+    <div id="result-section" class="hidden mt-8 animate-slide-in-up">
+        <h2 class="text-2xl font-bold text-slate-800 mb-4 border-l-4 border-brand-600 pl-3">🎯 AI 推荐结果</h2>
+        <div id="ai-message" class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl mb-6 text-sm"></div>
+        <div id="job-list" class="grid grid-cols-1 gap-4"></div>
+        <button id="retry-btn" class="mt-8 w-full py-3 bg-slate-100 text-slate-600 rounded-xl hover:bg-slate-200">重新填写</button>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+$(document).ready(function() {
+    let currentStep = 1;
+    const totalSteps = 3;
+
+    function showStep(step) {
+        if (step > currentStep && !validateCurrentStep()) return;
+        currentStep = step;
+        $('.cs-form-step').hide().removeClass('animate-fade-in-up');
+        $(`.cs-form-step[data-step="${step}"]`).fadeIn(500).addClass('animate-fade-in-up');
+
+        // 更新进度条 UI (简化版)
+        $('.cs-step-item').removeClass('active');
+        $(`.cs-step-item[data-step="${step}"]`).addClass('active');
+
+        $('#prev-btn').prop('disabled', currentStep === 1);
+        if (currentStep === totalSteps) {
+            $('#next-btn').hide(); $('#submit-btn').fadeIn();
+        } else {
+            $('#next-btn').fadeIn(); $('#submit-btn').hide();
+        }
+    }
+
+    function validateCurrentStep() {
+        let isValid = true;
+        $(`.cs-form-step[data-step="${currentStep}"]`).find('[required]').each(function() {
+            if (!$(this).val()) { isValid = false; $(this).css('border-color', 'red'); }
+            else { $(this).css('border-color', ''); }
+        });
+        return isValid;
+    }
+
+    $('#next-btn').click(() => showStep(currentStep + 1));
+    $('#prev-btn').click(() => showStep(currentStep - 1));
+
+    // --- 提交与 API 调用 ---
+    $('#recommendation-form').on('submit', function(e) {
+        e.preventDefault();
+        const $btn = $('#submit-btn');
+        const originalText = $btn.text();
+        $btn.text('计算中...').prop('disabled', true);
+
+        // 构建数据
+        const requestData = {
+            city: $('#city').val(),
+            profile: {
+                role: $('#job_type').val() === 'software' ? '软件工程师' : '其他',
+                skills: $('#skills').val().split(/[,，]/),
+                preferences: [$('#salary').val() ? `期望薪资${$('#salary').val()}` : '']
+            }
+        };
+
+        $.ajax({
+            url: '/ai/api/recommend/',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(requestData),
+            success: function(res) {
+                $('#recommendation-form').slideUp();
+                $('#result-section').removeClass('hidden').fadeIn();
+                $('#ai-message').text(res.message);
+
+                const $list = $('#job-list').empty();
+                if(!res.jobs.length) $list.html('<div class="p-4 text-center">暂无匹配</div>');
+
+                res.jobs.forEach(job => {
+                    $list.append(`
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 hover:shadow-lg transition-all">
+                            <div class="flex justify-between">
+                                <h4 class="font-bold text-lg text-slate-800">${job.title}</h4>
+                                <span class="text-brand-600 font-bold">${job.salary}</span>
+                            </div>
+                            <div class="text-sm text-slate-500 mt-2">
+                                <i class="fas fa-building mr-1"></i> ${job.company} | <i class="fas fa-map-marker-alt mr-1"></i> ${job.city}
+                            </div>
+                        </div>
+                    `);
+                });
+            },
+            error: function() { alert('系统繁忙'); },
+            complete: function() { $btn.text(originalText).prop('disabled', false); }
+        });
+    });
+
+    $('#retry-btn').click(function() {
+        $('#result-section').addClass('hidden');
+        $('#recommendation-form').slideDown();
+        showStep(1);
+    });
+});
+</script>
+{% endblock %}

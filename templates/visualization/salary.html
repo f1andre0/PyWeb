@@ -1,0 +1,455 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | 薪资透视{% endblock %}
+{% block page_title %}薪资数据透视{% endblock %}
+
+{% block extra_head %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 滚动条优化 */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; border: 2px solid #fff; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 毛玻璃效果 */
+        .glass-effect { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+
+        /* === 动画定义 === */
+
+        /* 1. 错峰入场动画 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-enter {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-400 { animation-delay: 0.4s; }
+
+        /* 2. 图标悬浮跳动 */
+        .icon-bounce:hover i {
+            animation: bounce 0.6s ease-in-out infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        /* 3. 旋转加载 (按钮用) */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .group-hover\:animate-spin-slow:hover {
+            animation: spin-slow 3s linear infinite;
+        }
+    </style>
+{% endblock %}
+
+{% block main-content %}
+<div class="h-full flex flex-col gap-5 overflow-hidden font-sans text-slate-600">
+
+    <div class="animate-enter flex-none bg-white rounded-[20px] shadow-[0_4px_24px_rgba(148,163,184,0.15)] border border-slate-100/80 p-2 z-50 relative transition-all hover:shadow-[0_8px_30px_rgba(148,163,184,0.2)]">
+        <form id="filter-form" class="flex flex-wrap items-center gap-3">
+            <div class="relative flex-1 min-w-[220px] group">
+                <div class="absolute inset-0 bg-slate-50/80 rounded-xl transition-all duration-300 group-hover:bg-slate-100 group-focus-within:bg-white group-focus-within:shadow-[0_0_0_3px_rgba(99,102,241,0.1)] group-focus-within:ring-1 group-focus-within:ring-brand-500/50"></div>
+                <input type="text" name="q" id="input-q" placeholder="搜索职位关键词..." class="relative w-full pl-11 pr-4 py-3 bg-transparent border-none text-[15px] font-medium text-slate-700 placeholder-slate-400 focus:ring-0 focus:outline-none transition-all">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-500 transition-colors text-sm"></i>
+            </div>
+
+            <div class="hidden lg:block w-px h-8 bg-slate-100 mx-1"></div>
+
+            <div class="relative custom-select-wrapper min-w-[150px]" id="wrapper-city">
+                <input type="hidden" name="city" id="select-city" value="all">
+                <button type="button" class="custom-select-trigger relative w-full pl-11 pr-10 py-3 bg-slate-50/80 hover:bg-slate-100 rounded-xl text-left transition-all duration-300 group focus:bg-white focus:ring-1 focus:ring-brand-500/50 focus:shadow-[0_0_0_3px_rgba(99,102,241,0.1)]">
+                    <i class="fas fa-map-marker-alt absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-rose-500 transition-colors text-[15px]"></i>
+                    <span class="text-[14px] font-semibold text-slate-700 select-value truncate block tracking-wide">全国范围</span>
+                    <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400 transition-transform duration-300 arrow-icon"></i>
+                </button>
+                <div class="custom-options glass-effect absolute top-[calc(100%+8px)] left-0 w-full border border-slate-100 rounded-xl shadow-xl shadow-slate-200/50 hidden opacity-0 translate-y-2 transition-all duration-200 z-[60] overflow-hidden">
+                    <div class="max-h-64 overflow-y-auto p-1.5 custom-scrollbar">
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="all"><span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 group-hover:bg-white group-hover:shadow-sm flex items-center justify-center text-xs transition-all"><i class="fas fa-globe"></i></span> <span class="font-medium">全国</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="北京"><span class="w-7 h-7 rounded-lg bg-red-50 text-red-500 group-hover:bg-white group-hover:shadow-sm flex items-center justify-center text-xs transition-all"><i class="fas fa-landmark"></i></span> <span class="font-medium">北京</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="上海"><span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-500 group-hover:bg-white group-hover:shadow-sm flex items-center justify-center text-xs transition-all"><i class="fas fa-building"></i></span> <span class="font-medium">上海</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="广州"><span class="w-7 h-7 rounded-lg bg-orange-50 text-orange-500 group-hover:bg-white group-hover:shadow-sm flex items-center justify-center text-xs transition-all"><i class="fas fa-utensils"></i></span> <span class="font-medium">广州</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="深圳"><span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-500 group-hover:bg-white group-hover:shadow-sm flex items-center justify-center text-xs transition-all"><i class="fas fa-microchip"></i></span> <span class="font-medium">深圳</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors group" data-value="杭州"><span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-500 group-hover:bg-white group-hover:shadow-sm flex items-center justify-center text-xs transition-all"><i class="fas fa-tree"></i></span> <span class="font-medium">杭州</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative custom-select-wrapper min-w-[150px]" id="wrapper-edu">
+                <input type="hidden" name="edu" id="select-edu" value="all">
+                <button type="button" class="custom-select-trigger relative w-full pl-11 pr-10 py-3 bg-slate-50/80 hover:bg-slate-100 rounded-xl text-left transition-all duration-300 group focus:bg-white focus:ring-1 focus:ring-brand-500/50 focus:shadow-[0_0_0_3px_rgba(99,102,241,0.1)]">
+                    <i class="fas fa-graduation-cap absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-purple-500 transition-colors text-[15px]"></i>
+                    <span class="text-[14px] font-semibold text-slate-700 select-value truncate block tracking-wide">学历不限</span>
+                    <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400 transition-transform duration-300 arrow-icon"></i>
+                </button>
+                 <div class="custom-options glass-effect absolute top-[calc(100%+8px)] left-0 w-full border border-slate-100 rounded-xl shadow-xl shadow-slate-200/50 hidden opacity-0 translate-y-2 transition-all duration-200 z-[60] overflow-hidden">
+                    <div class="p-1.5">
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors" data-value="all"><span class="w-2 h-2 rounded-full bg-slate-300"></span> <span class="font-medium">不限</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors" data-value="本科"><span class="w-2 h-2 rounded-full bg-brand-500"></span> <span class="font-medium">本科</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors" data-value="硕士"><span class="w-2 h-2 rounded-full bg-purple-500"></span> <span class="font-medium">硕士</span></div>
+                        <div class="option-item px-3 py-2.5 rounded-lg hover:bg-slate-50 cursor-pointer flex items-center gap-3 text-sm text-slate-600 transition-colors" data-value="博士"><span class="w-2 h-2 rounded-full bg-purple-500"></span> <span class="font-medium">博士</span></div>
+
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="fetchData()" class="ml-auto px-7 py-3 bg-slate-900 hover:bg-brand-600 text-white rounded-xl text-[14px] font-bold shadow-lg shadow-slate-200 hover:shadow-brand-500/30 active:scale-95 transition-all duration-200 flex items-center gap-2 group">
+                <i class="fas fa-chart-pie group-hover:animate-spin-slow"></i> <span>开始透视</span>
+            </button>
+        </form>
+    </div>
+
+    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <div class="lg:col-span-3 flex flex-col gap-5 h-full min-h-0">
+
+            <div class="animate-enter delay-100 flex-1 bg-white rounded-[24px] shadow-sm border border-slate-100 p-5 flex flex-col relative min-h-0 hover:shadow-md transition-shadow duration-300 hover:-translate-y-1">
+                <div class="flex-none flex items-center justify-between mb-2">
+                    <h4 class="text-[15px] font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-purple-500 rounded-full shadow-sm shadow-purple-200"></span> 学历溢价分析
+                    </h4>
+                </div>
+                <div id="chart-radar" class="flex-1 w-full min-h-0"></div>
+            </div>
+
+            <div class="animate-enter delay-200 flex-1 bg-white rounded-[24px] shadow-sm border border-slate-100 p-6 flex flex-col h-full min-h-0 hover:shadow-md transition-shadow duration-300 relative overflow-hidden group/card">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-slate-50 rounded-full blur-3xl -z-10 opacity-50 group-hover/card:scale-125 transition-transform duration-700"></div>
+
+                <h4 class="flex-none text-[15px] font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-slate-800 rounded-full shadow-sm"></span> 核心指标
+                </h4>
+
+                <div class="flex-1 flex flex-col justify-around py-1">
+                    <div class="flex items-center justify-between group icon-bounce">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shadow-sm transition-colors duration-300 group-hover:bg-brand-100">
+                                <i class="fas fa-wallet text-lg"></i>
+                            </div>
+                            <div>
+                                <p class="text-[13px] font-medium text-slate-400">平均月薪</p>
+                                <p class="font-extrabold text-slate-800 text-xl tracking-tight">¥ <span class="counter" id="stat-avg" data-target="0">--</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full h-px bg-slate-100"></div>
+
+                    <div class="flex items-center justify-between group icon-bounce">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-sm transition-colors duration-300 group-hover:bg-emerald-100">
+                                <i class="fas fa-balance-scale text-lg"></i>
+                            </div>
+                            <div>
+                                <p class="text-[13px] font-medium text-slate-400">中位数</p>
+                                <p class="font-extrabold text-slate-800 text-xl tracking-tight">¥ <span class="counter" id="stat-median" data-target="0">--</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full h-px bg-slate-100"></div>
+
+                    <div class="flex items-center justify-between group icon-bounce">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm transition-colors duration-300 group-hover:bg-blue-100">
+                                <i class="fas fa-database text-lg"></i>
+                            </div>
+                            <div>
+                                <p class="text-[13px] font-medium text-slate-400">有效样本</p>
+                                <p class="font-extrabold text-slate-800 text-xl tracking-tight"><span class="counter" id="stat-count" data-target="0">--</span> <span class="text-xs font-bold text-slate-300">条</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-none pt-2">
+                    <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl p-3.5 flex items-center justify-between border border-amber-100/50 shadow-sm">
+                        <span class="text-[12px] text-amber-800 font-bold flex items-center gap-1.5">
+                            <i class="fas fa-crown text-amber-500"></i> 最高月薪
+                        </span>
+                        <span class="text-[15px] font-extrabold text-amber-600 font-mono">¥ <span class="counter" id="stat-max" data-target="0">--</span></span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="lg:col-span-6 flex flex-col gap-5 h-full min-h-0">
+
+            <div class="animate-enter delay-300 flex-1 bg-white rounded-[24px] shadow-sm border border-slate-100 p-5 flex flex-col relative min-h-0 hover:shadow-md transition-shadow duration-300 hover:-translate-y-1">
+                <div class="flex-none flex items-center justify-between mb-2">
+                    <h4 class="text-[15px] font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-emerald-500 rounded-full shadow-sm shadow-emerald-200"></span> 经验薪资增长趋势
+                    </h4>
+                    <span class="px-3 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-bold rounded-full border border-emerald-100 flex items-center gap-1">
+                        <i class="fas fa-arrow-trend-up"></i> Growth
+                    </span>
+                </div>
+                <div id="chart-exp" class="flex-1 w-full min-h-0"></div>
+            </div>
+
+            <div class="animate-enter delay-400 flex-1 bg-white rounded-[24px] shadow-sm border border-slate-100 p-5 flex flex-col relative min-h-0 hover:shadow-md transition-shadow duration-300 hover:-translate-y-1">
+                <div class="flex-none flex items-center justify-between mb-2">
+                    <h4 class="text-[15px] font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-brand-500 rounded-full shadow-sm shadow-brand-200"></span> 薪资区间分布
+                    </h4>
+                    <div class="text-[12px] text-slate-500 font-medium bg-slate-50 px-2 py-1 rounded-lg">
+                        主流区间：<span class="font-bold text-brand-600" id="label-main-range">--</span>
+                    </div>
+                </div>
+                <div id="chart-dist" class="flex-1 w-full min-h-0"></div>
+            </div>
+
+        </div>
+
+        <div class="lg:col-span-3 h-full min-h-0">
+
+            <div class="animate-enter delay-200 h-full bg-white rounded-[24px] shadow-sm border border-slate-100 flex flex-col relative min-h-0 overflow-hidden hover:shadow-md transition-shadow duration-300 hover:-translate-y-1">
+
+                <div class="absolute -top-12 -right-12 pointer-events-none opacity-[0.02] rotate-12 transition-transform duration-700 group-hover:rotate-45">
+                    <i class="fas fa-trophy text-[14rem] text-slate-900"></i>
+                </div>
+
+                <div class="flex-none p-6 pb-2 flex items-center justify-between z-10">
+                    <div>
+                        <h4 class="text-[15px] font-bold text-slate-800 flex items-center gap-2">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-amber-100 to-amber-200 text-amber-700 shadow-sm text-sm">
+                                <i class="fas fa-crown"></i>
+                            </span>
+                            <span id="chart-rank-title">城市薪资风云榜</span>
+                        </h4>
+                        <p class="text-[11px] font-semibold text-slate-400 mt-1.5 pl-1 tracking-wide uppercase">Top 10 High Salary Cities</p>
+                    </div>
+                </div>
+
+                <div id="chart-rank" class="flex-1 w-full min-h-0 z-10 px-3"></div>
+
+                <div class="flex-none p-5 bg-slate-50/50 border-t border-slate-100 z-10 backdrop-blur-sm">
+                    <div class="flex items-start gap-3">
+                        <div class="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fas fa-lightbulb text-[10px]"></i>
+                        </div>
+                        <div class="text-[12px] text-slate-500 leading-relaxed font-medium">
+                            <span class="font-bold text-slate-700">数据洞察：</span>
+                            一线城市薪资优势显著，但在生活成本权衡下，部分新一线城市展现出更高的性价比。
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let chartDist, chartRadar, chartRank, chartExp;
+    const fontFamily = "'Plus Jakarta Sans', sans-serif";
+    const textColor = '#64748b';
+    const axisColor = '#e2e8f0';
+
+    $(document).ready(function() {
+        chartDist = echarts.init(document.getElementById('chart-dist'));
+        chartRadar = echarts.init(document.getElementById('chart-radar'));
+        chartRank = echarts.init(document.getElementById('chart-rank'));
+        chartExp = echarts.init(document.getElementById('chart-exp'));
+
+        fetchData();
+
+        window.addEventListener('resize', function() {
+            chartDist.resize(); chartRadar.resize(); chartRank.resize(); chartExp.resize();
+        });
+
+        $('#filter-form').submit(function(e) { e.preventDefault(); fetchData(); });
+
+        // 自定义下拉逻辑
+        $('.custom-select-trigger').on('click', function(e) {
+            e.stopPropagation();
+            const $wrapper = $(this).closest('.custom-select-wrapper');
+            const $options = $wrapper.find('.custom-options');
+            const $arrow = $(this).find('.arrow-icon');
+            $('.custom-select-wrapper').not($wrapper).find('.custom-options').addClass('hidden').removeClass('opacity-100 translate-y-0');
+            $('.custom-select-wrapper').not($wrapper).find('.arrow-icon').removeClass('rotate-180');
+            if ($options.hasClass('hidden')) { $options.removeClass('hidden'); setTimeout(() => { $options.addClass('opacity-100 translate-y-0'); $arrow.addClass('rotate-180'); }, 10); }
+            else { $options.removeClass('opacity-100 translate-y-0'); $arrow.removeClass('rotate-180'); setTimeout(() => { $options.addClass('hidden'); }, 200); }
+        });
+
+        $('.option-item').on('click', function(e) {
+            e.stopPropagation();
+            const $item = $(this);
+            const $wrapper = $item.closest('.custom-select-wrapper');
+            $wrapper.find('input[type="hidden"]').val($item.data('value'));
+            $wrapper.find('.select-value').text($item.find('span.font-medium').text().trim() || $item.text().trim());
+            $wrapper.find('.option-item').removeClass('bg-brand-50 text-brand-600');
+            $item.addClass('bg-brand-50 text-brand-600');
+            const $options = $wrapper.find('.custom-options');
+            $options.removeClass('opacity-100 translate-y-0');
+            $wrapper.find('.arrow-icon').removeClass('rotate-180');
+            setTimeout(() => { $options.addClass('hidden'); }, 200);
+            fetchData();
+        });
+
+        $(document).on('click', function() {
+            $('.custom-options').removeClass('opacity-100 translate-y-0');
+            $('.arrow-icon').removeClass('rotate-180');
+            setTimeout(() => { $('.custom-options').addClass('hidden'); }, 200);
+        });
+
+        $('#input-q').on('keypress', function(e) {
+            if(e.which == 13) { e.preventDefault(); fetchData(); }
+        });
+    });
+
+    // 数字滚动动画工具函数
+    function animateValue(obj, start, end, duration) {
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = Math.floor(progress * (end - start) + start).toLocaleString();
+            if (progress < 1) {
+                window.requestAnimationFrame(step);
+            }
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    function fetchData() {
+        const loadingConfig = { text: '', color: '#4f46e5', maskColor: 'rgba(255, 255, 255, 0.8)', textColor: '#64748b' };
+        [chartDist, chartRadar, chartRank, chartExp].forEach(c => c.showLoading(loadingConfig));
+
+        const params = {
+            city: $('#select-city').val(),
+            edu: $('#select-edu').val(),
+            q: $('#input-q').val()
+        };
+
+        $.ajax({
+            url: '/job/api/visual/salary/',
+            data: params,
+            success: function(res) {
+                [chartDist, chartRadar, chartRank, chartExp].forEach(c => c.hideLoading());
+
+                if (res.error) { return; }
+
+                // 触发数字动画
+                animateValue(document.getElementById("stat-avg"), 0, parseInt(res.stats.avg), 1000);
+                animateValue(document.getElementById("stat-median"), 0, parseInt(res.stats.median), 1000);
+                animateValue(document.getElementById("stat-count"), 0, parseInt(res.stats.count), 1000);
+                animateValue(document.getElementById("stat-max"), 0, parseInt(res.stats.max), 1000);
+
+                if(res.dist_chart.values.length > 0) {
+                    let maxVal = Math.max(...res.dist_chart.values);
+                    let maxIndex = res.dist_chart.values.indexOf(maxVal);
+                    $('#label-main-range').text(res.dist_chart.categories[maxIndex]);
+                }
+
+                const commonGrid = { left: '3%', right: '4%', top: '15%', bottom: '5%', containLabel: true };
+                const axisLabelStyle = { color: textColor, fontFamily: fontFamily, fontSize: 11, fontWeight: 500 };
+
+                // Radar
+                chartRadar.setOption({
+                    tooltip: { backgroundColor: 'rgba(255,255,255,0.95)', borderWidth: 0, extraCssText: 'box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px;', textStyle: { fontFamily: fontFamily, color: '#334155' } },
+                    radar: {
+                        indicator: res.radar_chart.indicator,
+                        radius: '65%', center: ['50%', '55%'],
+                        axisName: { color: '#64748b', fontFamily: fontFamily, fontWeight: 600, fontSize: 11 },
+                        splitArea: { areaStyle: { color: ['#f8fafc', '#fff'] } },
+                        axisLine: { lineStyle: { color: axisColor } },
+                        splitLine: { lineStyle: { color: axisColor } }
+                    },
+                    series: [{
+                        type: 'radar', data: [{ value: res.radar_chart.values, name: '平均薪资' }],
+                        symbol: 'circle', symbolSize: 6,
+                        itemStyle: { color: '#a855f7', borderColor: '#fff', borderWidth: 2 },
+                        areaStyle: { opacity: 0.25, color: '#a855f7' }
+                    }]
+                });
+
+                // Trend
+                chartExp.setOption({
+                    tooltip: { trigger: 'axis', backgroundColor: 'rgba(255, 255, 255, 0.95)', borderWidth: 0, textStyle: { color: '#334155', fontFamily: fontFamily }, extraCssText: 'box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); border-radius: 12px;' },
+                    grid: commonGrid,
+                    xAxis: { type: 'category', boundaryGap: false, data: res.exp_chart.categories, axisLine: { show: false }, axisTick: { show: false }, axisLabel: axisLabelStyle },
+                    yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } }, axisLabel: axisLabelStyle },
+                    series: [{
+                        name: '平均薪资', data: res.exp_chart.values, type: 'line', smooth: true, symbol: 'circle', symbolSize: 0, showSymbol: false,
+                        lineStyle: { width: 4, color: '#10b981', shadowColor: 'rgba(16, 185, 129, 0.4)', shadowBlur: 15, shadowOffsetY: 10 },
+                        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(16, 185, 129, 0.4)' }, { offset: 1, color: 'rgba(16, 185, 129, 0.0)' }]) },
+                        markPoint: { data: [{ type: 'max', name: 'Max', symbol: 'rect', symbolSize: [40, 20], symbolOffset: [0, -10], itemStyle: { color: '#064e3b', borderRadius: 6 }, label: { color: '#fff', fontSize: 10, fontFamily: fontFamily, formatter: 'Peak' } }], animation: true }
+                    }]
+                });
+
+                // Distribution
+                chartDist.setOption({
+                    tooltip: { trigger: 'axis', axisPointer: { type: 'none' }, formatter: '{b}: {c} 个职位', backgroundColor: 'rgba(255,255,255,0.95)', borderWidth: 0, textStyle: { fontFamily: fontFamily }, extraCssText: 'box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px;' },
+                    grid: commonGrid,
+                    xAxis: { type: 'category', data: res.dist_chart.categories, axisLabel: axisLabelStyle, axisLine: { show: false }, axisTick: { show: false } },
+                    yAxis: { type: 'value', show: false },
+                    series: [{
+                        name: '职位数量', data: res.dist_chart.values, type: 'bar', barWidth: '40%', showBackground: true, backgroundStyle: { color: '#f8fafc', borderRadius: 8 },
+                        itemStyle: { borderRadius: 8, color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#6366f1' }, { offset: 1, color: '#818cf8' }]), shadowColor: 'rgba(99, 102, 241, 0.25)', shadowBlur: 8, shadowOffsetY: 4 },
+                        label: { show: true, position: 'top', color: '#64748b', fontWeight: 600, fontFamily: fontFamily, formatter: '{c}' },
+                        emphasis: { itemStyle: { color: '#4f46e5' } },
+                        markLine: { symbol: 'none', data: [ { type: 'average', name: 'Avg' } ], lineStyle: { color: '#f59e0b', type: 'dashed', width: 2 }, label: { position: 'end', formatter: '平均', color: '#d97706', fontFamily: fontFamily, fontSize: 11 } }
+                    }]
+                });
+
+                // Rank
+                $('#chart-rank-title').text(res.rank_chart.title);
+                chartRank.setOption({
+                    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b}: ¥{c}', backgroundColor: 'rgba(255,255,255,0.95)', borderWidth: 0, textStyle: { fontFamily: fontFamily }, extraCssText: 'box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px;' },
+                    grid: { left: '5%', right: '15%', top: '2%', bottom: '2%', containLabel: true },
+                    xAxis: { show: false },
+                    yAxis: {
+                        type: 'category', data: res.rank_chart.categories, inverse: true, axisLine: { show: false }, axisTick: { show: false },
+                        axisLabel: {
+                            formatter: function(value, index) {
+                                var rank = index + 1;
+                                var style = rank === 1 ? 'first' : (rank === 2 ? 'second' : (rank === 3 ? 'third' : 'normal'));
+                                return '{' + style + '|' + rank + '}  ' + value;
+                            },
+                            rich: {
+                                first: { backgroundColor: '#fbbf24', color: '#fff', borderRadius: 6, width: 20, height: 20, align: 'center', lineHeight: 20, fontSize: 11, fontFamily: fontFamily, fontWeight: 700 },
+                                second: { backgroundColor: '#94a3b8', color: '#fff', borderRadius: 6, width: 20, height: 20, align: 'center', lineHeight: 20, fontSize: 11, fontFamily: fontFamily, fontWeight: 700 },
+                                third: { backgroundColor: '#b45309', color: '#fff', borderRadius: 6, width: 20, height: 20, align: 'center', lineHeight: 20, fontSize: 11, fontFamily: fontFamily, fontWeight: 700 },
+                                normal: { backgroundColor: '#f1f5f9', color: '#64748b', borderRadius: 6, width: 20, height: 20, align: 'center', lineHeight: 20, fontSize: 11, fontFamily: fontFamily, fontWeight: 500 }
+                            },
+                            margin: 12, color: textColor, fontSize: 13, fontFamily: fontFamily, fontWeight: 500
+                        }
+                    },
+                    series: [{
+                        type: 'bar', data: res.rank_chart.values, barWidth: 14, showBackground: true, backgroundStyle: { color: '#f8fafc', borderRadius: 7 },
+                        itemStyle: { borderRadius: 7, color: function(params) { const colors = [['#f59e0b', '#d97706'], ['#64748b', '#475569'], ['#b45309', '#92400e'], ['#6366f1', '#4f46e5']]; let style = colors[3]; if (params.dataIndex === 0) style = colors[0]; if (params.dataIndex === 1) style = colors[1]; if (params.dataIndex === 2) style = colors[2]; return new echarts.graphic.LinearGradient(0, 0, 1, 0, [{offset:0, color:style[0]}, {offset:1, color:style[1]}]); } },
+                        label: { show: true, position: 'right', color: '#94a3b8', fontSize: 12, formatter: '{c}', fontFamily: fontFamily, fontWeight: 500 }
+                    }]
+                });
+            },
+            error: function() {
+                [chartDist, chartRadar, chartRank, chartExp].forEach(c => c.hideLoading());
+            }
+        });
+    }
+</script>
+{% endblock %}

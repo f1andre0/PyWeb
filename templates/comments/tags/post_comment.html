@@ -1,0 +1,123 @@
+
+<div id="comments" class="comments-area mt-4 max-w-4xl mx-auto">
+
+    <div id="respond" class="comment-respond relative group z-10">
+
+        <!-- 头部：极简提示 (仅在有回复对象时重要，平时尽量隐形) -->
+        <div class="flex items-center justify-between mb-1.5 px-1">
+            <h3 id="reply-title" class="text-xs font-semibold text-slate-400 flex items-center gap-1.5 opacity-80">
+                <!-- 装饰点 -->
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                <span>发表评论</span>
+
+                <!-- 取消回复链接 -->
+                <small>
+                    <a rel="nofollow" id="cancel-comment-reply-link" href="/wordpress/?p=3786#respond"
+                       class="ml-2 text-[10px] font-medium text-slate-400 hover:text-red-500 hover:underline decoration-red-200 underline-offset-2 transition-colors"
+                       style="display:none;">
+                       取消回复
+                    </a>
+                </small>
+
+            </h3>
+        </div>
+
+        <form action="{% url 'comments:postcomment' article.pk %}" method="post" id="commentform" class="relative">
+            {% csrf_token %}
+
+            <!--
+               核心容器：类似聊天软件的一体化设计
+               bg-white + ring-1 + shadow-sm
+            -->
+            <div class="comment-form-comment relative bg-white rounded-2xl shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-blue-400 focus-within:shadow-md transition-all duration-300 overflow-hidden">
+
+                <div class="sr-only">
+                    {{ form.body.label_tag }}
+                </div>
+
+                <!-- 1. 输入区域 -->
+                <div class="relative w-full">
+                    {{ form.body }}
+
+                    <!-- 错误提示气泡 -->
+                    {% if form.body.errors %}
+                        <div class="absolute right-2 top-2 text-[10px] text-red-500 bg-red-50 px-2 py-0.5 rounded-full border border-red-100 flex items-center animate-pulse pointer-events-none z-20">
+                            <svg class="w-2.5 h-2.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            {{ form.body.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 2. 底部工具栏 (整合在容器内部) -->
+                <div class="flex justify-between items-center px-3 py-2 bg-slate-50/50 border-t border-slate-100/80">
+
+                    <!-- 左侧：Markdown 图标提示 -->
+                    <div class="text-[10px] text-slate-400 font-medium flex items-center gap-1.5 select-none" title="支持 Markdown 语法">
+                        <svg class="w-3.5 h-3.5 opacity-70" viewBox="0 0 16 16" fill="currentColor"><path d="M14.85 3H1.15C.52 3 0 3.52 0 4.15v7.7c0 .63.52 1.15 1.15 1.15h13.7c.63 0 1.15-.52 1.15-1.15v-7.7C16 3.52 15.48 3 14.85 3zM9 11H7V8L5.5 9.5 4 8v3H2V5h2l1.5 1.5L7 5h2v6zm2.5-5H13v1h-1.5v1.5h-1V7z"/></svg>
+                        <span class="hidden sm:inline">支持 Markdown</span>
+                    </div>
+
+                    <!-- 右侧：按钮区 -->
+                    <div class="flex items-center gap-3">
+
+                        <!-- 这里的取消按钮是 JS 动态控制显示的 -->
+                        <small class="cancel-comment" id="cancel_comment" style="display: none">
+                            <a href="javascript:void(0)" onclick="cancel_reply()"
+                               class="text-xs text-slate-400 hover:text-slate-600 transition-colors">
+                               取消
+                            </a>
+                        </small>
+
+                        <!-- 发送按钮：小巧的胶囊样式 -->
+                        <button name="submit" type="submit" id="submit"
+                                class="group/btn relative inline-flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition-all duration-200 transform active:scale-95 hover:shadow-md hover:-translate-y-0.5">
+                            <span>发送</span>
+                            <svg class="w-3 h-3 text-slate-300 group-hover/btn:text-white transition-colors transform group-hover/btn:rotate-12 group-hover/btn:-translate-y-[1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 隐藏字段 -->
+            {{ form.parent_comment_id }}
+
+        </form>
+    </div>
+</div>
+
+<!--
+    CSS 补丁优化
+    目标：让 Django 生成的 textarea 完美融入我们的一体化容器
+-->
+<style>
+    .comment-form-comment textarea {
+        width: 100%;
+        /* 核心：降低默认高度，去除边框 */
+        min-height: 85px;
+        padding: 0.75rem 0.875rem;
+
+        /* 透明背景，让父容器的样式透出来，或者保持纯白 */
+        background-color: transparent;
+        border: none;
+        outline: none; /* 去除默认聚焦框，由父容器接管 */
+
+        font-size: 0.925rem;
+        line-height: 1.6;
+        color: #334155; /* slate-700 */
+
+        resize: vertical; /* 允许垂直拉伸 */
+    }
+
+    .comment-form-comment textarea::placeholder {
+        color: #94a3b8; /* slate-400 */
+        font-size: 0.875rem;
+    }
+
+    /* 聚焦时，稍微增加最小高度，提升输入体验 */
+    .comment-form-comment textarea:focus {
+        min-height: 110px;
+        transition: min-height 0.2s ease-out;
+    }
+</style>

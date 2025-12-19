@@ -1,0 +1,500 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | 城市引力谱{% endblock %}
+{% block page_title %}城市职场引力谱 (Urban Gravity Spectrum){% endblock %}
+
+{% block extra_head %}
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+
+    <style>
+        /* --- 1. 全局环境 --- */
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f0f4f8;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.04) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.04) 0px, transparent 50%),
+                radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- 2. 玻璃卡片 --- */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            border-radius: 12px; /* 圆角微调 */
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex; flex-direction: column;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .aurora-text {
+            background: linear-gradient(135deg, #059669 0%, #2563eb 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            font-weight: 800; letter-spacing: -0.02em;
+        }
+
+        /* --- 3. [核心修改] 顶部区域 --- */
+        /* 高度压缩至 48px */
+        .top-row-height { height: 48px; }
+
+        /* KPI 卡片 (Compact Horizontal) */
+        .kpi-compact {
+            height: 100%; width: 100%;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 16px; gap: 12px;
+        }
+        .kpi-left { display: flex; flex-direction: column; justify-content: center; }
+        .kpi-label-sm { font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 2px; }
+        .kpi-value-sm { font-size: 18px; font-weight: 900; color: #0f172a; line-height: 1; letter-spacing: -0.5px; }
+        .kpi-icon-sm {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: #eff6ff; color: #4f46e5;
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+        }
+
+        /* 搜索栏 (Compact Enterprise) */
+        .enterprise-search-bar {
+            height: 100%; width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+            display: flex; align-items: center; padding: 0 4px;
+            position: relative; z-index: 50;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .enterprise-search-bar:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+
+        .search-icon-box { width: 32px; display: flex; justify-content: center; color: #94a3b8; font-size: 14px; }
+        .search-input {
+            flex: 1; height: 100%; border: none; outline: none; background: transparent;
+            font-size: 13px; font-weight: 600; color: #334155;
+        }
+        .search-divider { width: 1px; height: 20px; background: #e2e8f0; margin: 0 6px; }
+
+        /* 下拉选框 (Smaller) */
+        .custom-select-container { position: relative; height: 32px; min-width: 110px; cursor: pointer; }
+        .select-trigger {
+            height: 100%; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 8px; border-radius: 6px;
+            font-size: 12px; font-weight: 600; color: #475569; transition: background 0.2s;
+        }
+        .select-trigger:hover { background: #f8fafc; color: #0f172a; }
+        .select-options {
+            position: absolute; top: calc(100% + 6px); right: 0; width: 100%;
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); padding: 4px; z-index: 100;
+            max-height: 200px; overflow-y: auto; opacity: 0; visibility: hidden;
+            transform: translateY(-5px); transition: all 0.2s;
+        }
+        .custom-select-container.active .select-options { opacity: 1; visibility: visible; transform: translateY(0); }
+        .option-item { padding: 6px 10px; border-radius: 4px; font-size: 12px; color: #64748b; display: flex; justify-content: space-between; cursor: pointer; }
+        .option-item:hover { background: #f1f5f9; color: #334155; }
+        .option-item.selected { background: #eff6ff; color: #2563eb; font-weight: 600; }
+
+        /* 按钮 (Smaller) */
+        .search-btn {
+            height: 32px; padding: 0 16px; background: #1e293b; color: #fff;
+            font-size: 12px; font-weight: 700; border-radius: 6px; margin-left: 4px;
+            display: flex; align-items: center; cursor: pointer; transition: all 0.2s;
+        }
+        .search-btn:hover { background: #0f172a; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); }
+
+        /* --- 4. 左侧榜单 (保持不变) --- */
+        .rank-list-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; margin-bottom: 8px;
+        }
+        .rank-list-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: #64748b; display: flex; align-items: center; gap: 6px; }
+
+        .rank-list-body { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; }
+
+        .rank-card {
+            flex: 1;
+            min-height: 52px;
+            display: flex; align-items: center; padding: 0 14px;
+            border-radius: 10px; border: 1px solid transparent;
+            transition: all 0.2s; position: relative; overflow: hidden;
+        }
+        .rank-card.rank-1 { background: linear-gradient(90deg, #fffbeb 0%, #fff 100%); border-color: #fde68a; }
+        .rank-card.rank-2 { background: linear-gradient(90deg, #f8fafc 0%, #fff 100%); border-color: #e2e8f0; }
+        .rank-card.rank-3 { background: linear-gradient(90deg, #fff1f2 0%, #fff 100%); border-color: #fecdd3; }
+        .rank-card.rank-common { background: #fff; border-color: #f1f5f9; }
+        .rank-card:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(0,0,0,0.03); z-index: 10; }
+
+        .rank-icon { width: 28px; display: flex; justify-content: center; font-weight: 900; margin-right: 10px; }
+        .rank-1 .rank-icon { color: #d97706; font-size: 16px; }
+        .rank-2 .rank-icon { color: #64748b; font-size: 16px; }
+        .rank-3 .rank-icon { color: #be123c; font-size: 16px; }
+        .rank-common .rank-icon { color: #94a3b8; font-size: 12px; background: #f1f5f9; width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+
+        .rank-info { flex: 1; z-index: 2; display: flex; flex-direction: column; justify-content: center; }
+        .rank-city { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.1; }
+        .rank-trend { font-size: 10px; font-weight: 600; display: flex; align-items: center; gap: 3px; margin-top: 2px; }
+        .trend-up { color: #10b981; } .trend-down { color: #f43f5e; }
+        .rank-value { font-family: 'Inter', monospace; font-size: 14px; font-weight: 800; color: #0f172a; z-index: 2; }
+        .rank-1 .rank-value { color: #b45309; }
+
+        /* --- 5. 深度解码 (保持不变) --- */
+        .decode-header {
+            padding: 14px 16px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0;
+            font-size: 12px; font-weight: 800; color: #334155; display: flex; align-items: center; gap: 6px;
+        }
+
+        .decode-content {
+            flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+            overflow-y: auto;
+        }
+
+        .tactics-box {
+            flex: 2; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px;
+            border-radius: 12px; overflow: hidden;
+        }
+        .sandbox-cell {
+            padding: 8px 10px; display: flex; flex-direction: column;
+            border-radius: 8px; border: 1px solid transparent; transition: all 0.2s;
+        }
+        .sb-star { background-color: #eef2ff; border-color: #c7d2fe; }
+        .sb-blue { background-color: #ecfdf5; border-color: #a7f3d0; }
+        .sb-elite { background-color: #f8fafc; border-color: #e2e8f0; }
+        .sb-tail { background-color: #fff; border-color: #f1f5f9; }
+
+        .sb-head { font-size: 11px; font-weight: 800; margin-bottom: 4px; text-transform: uppercase; display: flex; justify-content: space-between; }
+        .sb-head i { opacity: 0.5; }
+        .sb-star .sb-head { color: #4338ca; } .sb-blue .sb-head { color: #047857; }
+
+        .sb-tags { display: flex; gap: 4px; margin-bottom: 4px; flex-wrap: wrap; }
+        .sb-tag { font-size: 8px; padding: 1px 4px; border-radius: 3px; font-weight: 700; background: rgba(255,255,255,0.6); color: #475569; }
+
+        .sb-desc { font-size: 9px; line-height: 1.2; font-weight: 500; opacity: 0.8; margin-top: auto; }
+
+        .comp-box {
+            flex: 1; background: #fff; border: 1px solid #f1f5f9; border-radius: 10px; padding: 10px 12px;
+            display: flex; flex-direction: column; justify-content: space-around;
+        }
+        .meter-row { display: flex; align-items: center; gap: 8px; }
+        .meter-label { width: 60px; font-size: 10px; font-weight: 700; color: #64748b; text-align: right; }
+        .meter-track { flex: 1; height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden; }
+        .meter-fill { height: 100%; border-radius: 3px; }
+        .meter-val { width: 30px; font-size: 10px; font-weight: 800; color: #0f172a; text-align: right; }
+
+        .strategy-pill {
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #fffbeb, #fff); border: 1px solid #fde68a;
+            border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: center;
+        }
+        .pill-icon {
+            width: 24px; height: 24px; background: #fef3c7; color: #d97706;
+            border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px;
+        }
+        .pill-text { font-size: 10px; color: #92400e; font-weight: 600; line-height: 1.3; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .animate-enter { animation: fadeUp 0.5s ease-out forwards; opacity: 0; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+{% endblock %}
+
+{% block main-content %}
+<div class="h-full flex flex-col gap-5 overflow-hidden font-sans p-4">
+
+    <div class="flex-none grid grid-cols-12 gap-5 top-row-height z-50">
+
+        <div class="col-span-3 animate-enter glass-card">
+            <div class="kpi-compact">
+                <div class="kpi-icon-sm">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="kpi-left">
+                    <p class="kpi-label-sm">Market Avg</p>
+                    <div class="kpi-value-sm">¥<span id="kpi-avg">--</span></div>
+                </div>
+                <div class="flex-1 flex justify-end">
+                    <div class="text-[10px] font-bold text-emerald-500 bg-emerald-50 px-2 py-0.5 rounded flex items-center gap-1">
+                        <i class="fas fa-arrow-up"></i> 5.2%
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-span-9 animate-enter glass-card" style="padding: 6px;">
+            <form id="filter-form" class="enterprise-search-bar">
+                <div class="search-icon-box"> <i class="fas fa-search"></i> </div>
+                <input type="text" name="q" id="input-q" autocomplete="off" placeholder="输入城市名 (如: 成都, 杭州)..." class="search-input">
+                <button type="button" id="btn-reset" onclick="resetSearch()" class="hidden mr-2 text-slate-300 hover:text-slate-500 transition-colors cursor-pointer"> <i class="fas fa-times-circle text-xs"></i> </button>
+                <div class="search-divider"></div>
+                <div class="custom-select-container" id="city-select-container">
+                    <div class="select-trigger"> <span id="selected-city-text">快速选择...</span> <i class="fas fa-chevron-down text-[8px] ml-2 text-slate-400"></i> </div>
+                    <div class="select-options no-scrollbar" id="city-options-list"></div>
+                </div>
+                <div onclick="$('#filter-form').submit()" class="search-btn"> <i class="fas fa-radar mr-1.5"></i> 定位 </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5 z-10">
+
+        <div class="lg:col-span-3 h-full min-h-0 flex flex-col gap-5">
+
+            <div class="flex-1 glass-card p-4 flex flex-col min-h-0">
+                <div class="rank-list-header">
+                    <div class="rank-list-title"> <i class="fas fa-sack-dollar text-indigo-500"></i> 高薪榜 TOP5 </div>
+                </div>
+                <div class="rank-list-body no-scrollbar" id="list-salary"></div>
+            </div>
+
+            <div class="flex-1 glass-card p-4 flex flex-col min-h-0">
+                <div class="rank-list-header">
+                    <div class="rank-list-title"> <i class="fas fa-fire text-rose-500"></i> 热度榜 TOP5 </div>
+                </div>
+                <div class="rank-list-body no-scrollbar" id="list-hot"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 h-full min-h-0 flex flex-col">
+            <div class="flex-1 glass-card p-0 flex flex-col relative shadow-sm overflow-hidden border border-slate-100">
+                <div class="absolute top-5 left-6 z-20 pointer-events-none">
+                    <h3 class="text-lg font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                        引力波谱矩阵
+                        <span class="text-[10px] bg-slate-800 text-white px-2 py-0.5 rounded font-bold uppercase">Log Axis</span>
+                    </h3>
+                </div>
+                <div id="chart-scatter" class="flex-1 w-full h-full min-h-[400px] pt-12"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-3 h-full min-h-0 flex flex-col gap-5">
+            <div class="flex-[1.8] glass-card p-0 relative overflow-hidden flex flex-col">
+                <div class="decode-header">
+                     <i class="far fa-lightbulb text-amber-500 text-sm"></i>
+                     <span>矩阵深度解码 (DECODE)</span>
+                </div>
+
+                <div class="decode-content no-scrollbar">
+
+                    <div class="tactics-box">
+                        <div class="sandbox-cell sb-elite">
+                            <div class="sb-head">精英 (Top-L) <i class="fas fa-chess-queen"></i></div>
+                            <div class="sb-tags"><span class="sb-tag">高薪</span><span class="sb-tag">垂直</span></div>
+                            <div class="sb-desc">特定行业总部/研究所</div>
+                        </div>
+                        <div class="sandbox-cell sb-star">
+                            <div class="sb-head">明星 (Top-R) <i class="fas fa-star"></i></div>
+                            <div class="sb-tags"><span class="sb-tag">卷王</span><span class="sb-tag">核心</span></div>
+                            <div class="sb-desc">一线CBD/互联网大厂</div>
+                        </div>
+                        <div class="sandbox-cell sb-tail">
+                            <div class="sb-head">长尾 (Bot-L) <i class="fas fa-seedling"></i></div>
+                            <div class="sb-tags"><span class="sb-tag">安逸</span><span class="sb-tag">本地</span></div>
+                            <div class="sb-desc">传统行业/基础服务</div>
+                        </div>
+                        <div class="sandbox-cell sb-blue">
+                            <div class="sb-head">蓝海 (Bot-R) <i class="fas fa-water"></i></div>
+                            <div class="sb-tags"><span class="sb-tag">潜力</span><span class="sb-tag">宜居</span></div>
+                            <div class="sb-desc">新一线/高新园区</div>
+                        </div>
+                    </div>
+
+                    <div class="comp-box">
+                        <div class="meter-row">
+                            <div class="meter-label">竞争烈度</div>
+                            <div class="meter-track"><div class="meter-fill bg-rose-500" style="width: 85%"></div></div>
+                            <div class="meter-val text-rose-600">8.5</div>
+                        </div>
+                        <div class="meter-row">
+                            <div class="meter-label">薪资溢价</div>
+                            <div class="meter-track"><div class="meter-fill bg-indigo-500" style="width: 65%"></div></div>
+                            <div class="meter-val text-indigo-600">6.5</div>
+                        </div>
+                        <div class="meter-row">
+                            <div class="meter-label">人才密度</div>
+                            <div class="meter-track"><div class="meter-fill bg-emerald-500" style="width: 72%"></div></div>
+                            <div class="meter-val text-emerald-600">7.2</div>
+                        </div>
+                    </div>
+
+                    <div class="strategy-pill">
+                        <div class="pill-icon"><i class="fas fa-bullseye"></i></div>
+                        <div class="pill-text">
+                            <strong>行动指南：</strong> 追求性价比请锁定右下角绿区；追求天花板请冲击右上角紫区。
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="flex-1 glass-card p-4 flex flex-col relative">
+                <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">学历门槛占比</h4>
+                <div id="chart-edu" class="flex-1 w-full min-h-0"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let chartScatter, chartEdu;
+    const cityList = ['北京', '上海', '深圳', '广州', '杭州', '成都', '武汉', '南京', '西安', '苏州', '重庆', '长沙', '天津', '郑州', '东莞', '佛山', '宁波', '青岛'];
+
+    $(document).ready(function() {
+        chartScatter = echarts.init(document.getElementById('chart-scatter'));
+        chartEdu = echarts.init(document.getElementById('chart-edu'));
+
+        initCustomDropdown();
+
+        $('#filter-form').submit(function(e) { e.preventDefault(); handleSearch(); });
+        $('#input-q').on('input', function() {
+            if ($(this).val()) $('#btn-reset').removeClass('hidden'); else $('#btn-reset').addClass('hidden');
+            if($(this).val() !== $('#selected-city-text').text()) {
+                $('#selected-city-text').text('快速选择...'); $('.option-item').removeClass('selected');
+            }
+        });
+
+        const resizeObserver = new ResizeObserver(() => {
+             window.requestAnimationFrame(() => { chartScatter.resize(); chartEdu.resize(); });
+        });
+        resizeObserver.observe(document.body);
+
+        fetchData();
+
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('#city-select-container').length) { $('#city-select-container').removeClass('active'); }
+        });
+    });
+
+    function initCustomDropdown() {
+        const container = $('#city-select-container');
+        const list = $('#city-options-list');
+        const triggerText = $('#selected-city-text');
+        const input = $('#input-q');
+
+        cityList.forEach(city => {
+            const item = $(`
+                <div class="option-item" data-value="${city}">
+                    <span>${city}</span>
+                    <i class="fas fa-check opacity-0 text-emerald-500 text-xs"></i>
+                </div>
+            `);
+            item.on('click', function(e) {
+                e.stopPropagation();
+                const val = $(this).data('value');
+                triggerText.text(val);
+                $('.option-item').removeClass('selected').find('i').addClass('opacity-0');
+                $(this).addClass('selected').find('i').removeClass('opacity-0');
+                container.removeClass('active');
+                input.val(val);
+                $('#btn-reset').removeClass('hidden');
+                handleSearch();
+            });
+            list.append(item);
+        });
+        container.on('click', function() { $(this).toggleClass('active'); });
+    }
+
+    function handleSearch() { fetchData($('#input-q').val()); }
+    function resetSearch() {
+        $('#input-q').val(''); $('#selected-city-text').text('快速选择...');
+        $('.option-item').removeClass('selected'); $('#btn-reset').addClass('hidden');
+        fetchData('');
+    }
+
+    function fetchData(cityQuery = '') {
+        const loadingConfig = { text: '', color: '#3b82f6', maskColor: 'rgba(255, 255, 255, 0.6)' };
+        chartScatter.showLoading(loadingConfig); chartEdu.showLoading(loadingConfig);
+
+        $.ajax({
+            url: '/job/api/visual/city-type/',
+            data: { q: cityQuery },
+            success: function(res) {
+                chartScatter.hideLoading(); chartEdu.hideLoading();
+                if (res.error) return;
+
+                $('#kpi-avg').text(res.kpi.avg_salary_market.toLocaleString());
+
+                renderElasticRankList($('#list-salary'), res.top_salary_list, 'money');
+                renderElasticRankList($('#list-hot'), res.top_hot_list, 'count');
+
+                const avgY = res.kpi.avg_salary_market;
+                const counts = res.scatter_data.map(d => d.value[0]).sort((a,b)=>a-b);
+                const avgX = counts[Math.floor(counts.length / 2)] || 1000;
+                const commonFont = { fontFamily: 'Inter, sans-serif' };
+
+                chartScatter.setOption({
+                    tooltip: {
+                        trigger: 'item', backgroundColor: 'rgba(255,255,255,0.95)', padding: 12,
+                        textStyle: { color: '#1e293b', ...commonFont },
+                        extraCssText: 'box-shadow: 0 8px 20px rgba(0,0,0,0.1); border-radius: 8px;',
+                        formatter: function (obj) {
+                            const v = obj.value;
+                            return `<div class="mb-2"><span class="text-base font-bold text-slate-800 mr-2">${obj.name}</span><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">${v[3]}</span></div><div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs"><div class="text-slate-400">职位量</div><div class="font-bold text-slate-800 text-right">${v[0].toLocaleString()}</div><div class="text-slate-400">均薪</div><div class="font-bold text-blue-600 text-right">¥${v[1].toLocaleString()}</div></div>`;
+                        }
+                    },
+                    grid: { left: '8%', right: '8%', top: '12%', bottom: '12%' },
+                    xAxis: { type: 'log', logBase: 10, splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } }, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#94a3b8', fontSize: 11, ...commonFont } },
+                    yAxis: { type: 'value', scale: true, splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } }, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#94a3b8', fontSize: 11, ...commonFont } },
+                    series: [{
+                        type: 'scatter', data: res.scatter_data,
+                        symbolSize: d => Math.min(Math.max(Math.sqrt(d[2])*1.6, 14), 60),
+                        label: { show: true, formatter: '{b}', position: 'top', fontSize: 11, fontWeight: 'bold', color: '#64748b', ...commonFont },
+                        itemStyle: { color: p => p.value[1]>avgY*1.2 ? '#6366f1' : p.value[1]>avgY ? '#10b981' : p.value[1]>avgY*0.8 ? '#f59e0b' : '#ef4444', shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.1)', opacity: 0.85, borderColor: '#fff', borderWidth: 1 },
+                        markArea: { silent: true, itemStyle: { color: 'transparent' }, label: { color: 'rgba(0,0,0,0.04)', fontWeight: 900, fontSize: 24, ...commonFont }, data: [[{ name: '明星都市', xAxis: avgX, yAxis: avgY, label: { position: 'insideTopRight' } }, { xAxis: 'max', yAxis: 'max' }], [{ name: '蓝海市场', xAxis: avgX, yAxis: 'min', label: { position: 'insideBottomRight' } }, { xAxis: 'max', yAxis: avgY }], [{ name: '精英孤岛', xAxis: 'min', yAxis: avgY, label: { position: 'insideTopLeft' } }, { xAxis: avgX, yAxis: 'max' }], [{ name: '长尾区域', xAxis: 'min', yAxis: 'min', label: { position: 'insideBottomLeft' } }, { xAxis: avgX, yAxis: avgY }]] },
+                        markPoint: cityQuery ? { data: [{ name: cityQuery, coord: res.scatter_data.find(i=>i.name.includes(cityQuery))?.value.slice(0,2) }], itemStyle: { color: '#f43f5e' }, label: { show: true, formatter: '{b}' } } : null
+                    }]
+                });
+
+                chartEdu.setOption({
+                    tooltip: { trigger: 'axis', backgroundColor: 'rgba(255,255,255,0.95)' },
+                    grid: { left: '0%', right: '5%', top: '5%', bottom: '0%', containLabel: true },
+                    xAxis: { show: false, max: 100 },
+                    yAxis: { type: 'category', data: res.edu_chart.cities, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#475569', fontWeight: 600, fontSize: 11, ...commonFont } },
+                    series: res.edu_chart.series.map(s => ({ ...s, type: 'bar', stack: 'total', barWidth: 12, itemStyle: { borderRadius: [0,0,0,0] } })),
+                    color: ['#e2e8f0', '#cbd5e1', '#34d399', '#818cf8', '#fbbf24']
+                });
+            },
+            error: function() { chartScatter.hideLoading(); chartEdu.hideLoading(); }
+        });
+    }
+
+    function renderElasticRankList(container, data, type) {
+        container.empty();
+        data.forEach((item, index) => {
+            const rank = index + 1;
+            const valNum = type === 'money' ? item.avg_money : item.job_count;
+            const valStr = type === 'money' ? `¥${valNum.toLocaleString()}` : `${valNum.toLocaleString()}`;
+
+            let rankClass = 'rank-common';
+            let iconHtml = rank;
+            let trendColor = Math.random() > 0.5 ? 'trend-up' : 'trend-down';
+            let trendIcon = Math.random() > 0.5 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down';
+            let trendVal = (Math.random() * 5).toFixed(1) + '%';
+
+            if(rank === 1) { rankClass = 'rank-1'; iconHtml = '<i class="fas fa-crown"></i>'; }
+            else if(rank === 2) { rankClass = 'rank-2'; iconHtml = '<i class="fas fa-medal"></i>'; }
+            else if(rank === 3) { rankClass = 'rank-3'; iconHtml = '<i class="fas fa-medal"></i>'; }
+
+            const html = `
+                <div class="rank-card ${rankClass}">
+                    <div class="rank-icon">${iconHtml}</div>
+                    <div class="rank-info">
+                        <div class="rank-city">${item.city}</div>
+                        <div class="rank-trend ${trendColor}">
+                            <i class="fas ${trendIcon} text-[8px]"></i> ${trendVal}
+                        </div>
+                    </div>
+                    <div class="rank-value">${valStr}</div>
+                </div>
+            `;
+            container.append(html);
+        });
+    }
+</script>
+{% endblock %}
