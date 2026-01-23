@@ -13,6 +13,7 @@ from django.urls import path, re_path
 from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
 from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler
+import chat.routing
 
 from servermanager.sse import SseConsumer
 
@@ -31,5 +32,10 @@ application = ProtocolTypeRouter({
             path("sse/notify/", SseConsumer.as_asgi()),  # SSE
             re_path(r".*", django_asgi_app),             # 匹配所有其他 HTTP 请求
         ])
+    ),
+    "websocket": AuthMiddlewareStack(
+        URLRouter(
+            chat.routing.websocket_urlpatterns
+        )
     ),
 })

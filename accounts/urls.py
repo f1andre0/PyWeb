@@ -13,4 +13,10 @@ urlpatterns = [
     path('forget-password-api/', views.forget_password_api, name='forget_password_api'),
     path('', views.homePage, name='mainPage'),
     path('interface/', views.interface, name='interface'),
+    path('api/vocationProfile/',views.UserProfileAPI.as_view(),name='userProfileAPI'),
+    path('vocationProfile/',views.vocationProfile,name='vocationProfile'),
+    path('changePassword/',views.changePassword,name='changePassword'),
+    path('api/change-password/', views.PasswordChangeAPI.as_view(), name='api_change_password'),
+    path('personalInfo/', views.PersonalInfoView.as_view(), name='personalInfo'),
+    path('api/user/info/update/', views.UserInfoUpdateAPI.as_view(), name='api_user_update'),
 ]

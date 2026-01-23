@@ -104,7 +104,9 @@ def authorize(request):
 
     request.session.pop('oauth_state', None)
 
-    nexturl = request.session.get('oauth_next', '/')
+    state = decode_state(state)
+    nexturl = state.get('next', '/')
+
     request.session.pop('oauth_next', None)
 
     # 尝试得到access_token

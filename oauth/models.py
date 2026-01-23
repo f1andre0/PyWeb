@@ -70,3 +70,4 @@ class OAuthConfig(models.Model):
         verbose_name = 'oauth配置'
         verbose_name_plural = verbose_name
         ordering = ['-creation_time']
+

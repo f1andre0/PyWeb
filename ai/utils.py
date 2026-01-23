@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 class ApiKeyManager:
     """
-    简单的 ApiKey 管理器（可放在 services 层）
+    简单的 ApiKey 管理器
     功能：
       按优先级 + usage_count 选择 key（简单轮询）
       败时标记 last_error_at，可在外部实现熔断/禁用

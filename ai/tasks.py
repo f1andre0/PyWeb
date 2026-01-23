@@ -83,13 +83,14 @@ def safe_push_sse(user_id, event_type, data):
 )
 def generate_response_task(self, assistant_message_id: int, provider_name: str):
     """用于生成AI回答和进行SSE分发"""
+
     # 初始化变量，确保异常处理时可用
     session_id = None
     user_id = None
-
     try:
-        # 查询 AI 消息
+        # 得到之前的AI回答的站位消息
         msg = ChatMessage.objects.select_related("session__user").get(pk=assistant_message_id)
+        # 得到消息对应的sessionID
         session_id = msg.session_id
         # 安全获取 user_id
         user_id = msg.session.user.id if (msg.session and msg.session.user) else None

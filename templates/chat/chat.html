@@ -1,0 +1,268 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | {{ room_name|default:"聊天室" }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* 隐藏 base.html 可能自带的悬浮按钮 */
+    #cs-chat-btn { display: none !important; }
+
+    /* 自定义滚动条 */
+    .chat-scroll::-webkit-scrollbar { width: 5px; }
+    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    .chat-scroll::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 20px; }
+    .chat-scroll::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
+
+    /* 消息气泡弹出动画 */
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-animate { animation: slideIn 0.3s ease-out forwards; }
+</style>
+{% endblock %}
+
+{% block main-content %}
+<div class="h-[calc(100vh-5rem)] lg:h-[calc(100vh-6rem)] flex gap-0 lg:gap-4 overflow-hidden relative">
+
+    <aside class="w-full lg:w-72 bg-white flex flex-col border-r lg:border border-slate-200 lg:rounded-2xl shadow-sm z-20 absolute lg:relative transform -translate-x-full lg:translate-x-0 transition-transform duration-300" id="chat-sidebar">
+
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="font-bold text-slate-700 text-lg">消息中心</h2>
+            <button class="lg:hidden text-slate-400" onclick="toggleSidebar()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="px-4 py-3">
+            <div class="relative">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" placeholder="搜索频道..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto chat-scroll px-3 space-y-1">
+            <div class="px-3 py-2 text-xs font-bold text-slate-400 uppercase tracking-wider">公共频道</div>
+
+            {% for room in room_list %}
+            <a href="{% url 'chat:chat' room.slug %}" class="flex items-center gap-3 p-3 rounded-xl transition-all group {% if room.slug == room_name %}bg-brand-50 border-brand-200 text-brand-700 shadow-sm{% else %}hover:bg-slate-50 text-slate-600{% endif %}">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center text-lg shrink-0 {% if room.slug == room_name %}bg-brand-100 text-brand-600{% else %}bg-slate-100 text-slate-400 group-hover:bg-white group-hover:shadow-sm{% endif %}">
+                    <i class="fas {{ room.icon|default:'fa-hashtag' }}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-sm truncate">{{ room.name }}</h4>
+                        {% if room.slug == room_name %}
+                        <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs truncate opacity-70">
+                        {% if room.slug == room_name %}当前活跃{% else %}点击加入频道{% endif %}
+                    </p>
+                </div>
+            </a>
+            {% endfor %}
+
+            <div class="px-3 py-2 mt-4 text-xs font-bold text-slate-400 uppercase tracking-wider">最近联系</div>
+            <div class="opacity-50 cursor-not-allowed">
+                <div class="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50">
+                    <img src="{% static 'picture/user.png' %}" class="w-8 h-8 rounded-full grayscale">
+                    <span class="text-sm font-medium text-slate-500">HR 小助手 (离线)</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 bg-white lg:rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden relative w-full">
+
+        <div class="h-16 px-4 lg:px-6 border-b border-slate-100 flex items-center justify-between bg-white/90 backdrop-blur z-10">
+            <div class="flex items-center gap-3">
+                <button class="lg:hidden p-2 -ml-2 text-slate-500 hover:text-brand-600" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div>
+                    <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                        # {{ room_name|upper }}
+                        <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-600 text-xs font-medium hidden md:inline-block">在线</span>
+                    </h3>
+                    <p class="text-xs text-slate-500" id="connection-status">正在连接服务器...</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-slate-400">
+                <button class="w-8 h-8 rounded-full hover:bg-slate-50 hover:text-brand-600 flex items-center justify-center transition-colors"><i class="fas fa-phone"></i></button>
+                <button class="w-8 h-8 rounded-full hover:bg-slate-50 hover:text-brand-600 flex items-center justify-center transition-colors"><i class="fas fa-video"></i></button>
+                <div class="w-px h-4 bg-slate-200 mx-1"></div>
+                <button class="w-8 h-8 rounded-full hover:bg-slate-50 hover:text-brand-600 flex items-center justify-center transition-colors"><i class="fas fa-info-circle"></i></button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6 bg-slate-50/30 chat-scroll" id="chat-messages-container">
+            <div class="flex flex-col items-center justify-center py-10 opacity-50">
+                <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center text-2xl text-slate-400 mb-3">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <p class="text-sm text-slate-500">已加入频道 <strong>{{ room_name }}</strong>，开始聊天吧！</p>
+                <p class="text-xs text-slate-400 mt-1">历史消息将自动加载...</p>
+            </div>
+        </div>
+
+        <div class="p-4 bg-white border-t border-slate-100 z-10">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500 focus-within:bg-white transition-all shadow-sm">
+
+                <textarea id="chat-input-area" rows="1"
+                          class="w-full px-4 py-3 bg-transparent border-none focus:ring-0 text-slate-700 resize-none max-h-32 text-sm leading-relaxed placeholder-slate-400"
+                          placeholder="发送给 #{{ room_name }}... (Shift+Enter 换行)"></textarea>
+
+                <div class="flex justify-between items-center px-2 pb-2">
+                    <div class="flex items-center gap-1">
+                        <button class="p-2 text-slate-400 hover:text-brand-600 hover:bg-slate-100 rounded-lg transition-colors"><i class="far fa-smile"></i></button>
+                        <button class="p-2 text-slate-400 hover:text-brand-600 hover:bg-slate-100 rounded-lg transition-colors"><i class="fas fa-paperclip"></i></button>
+                        <button class="p-2 text-slate-400 hover:text-brand-600 hover:bg-slate-100 rounded-lg transition-colors"><i class="far fa-image"></i></button>
+                    </div>
+
+                    <button id="btn-send" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-bold shadow-md shadow-brand-100 transition-all active:scale-95 flex items-center gap-2">
+                        <span>发送</span>
+                        <i class="fas fa-paper-plane text-xs"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="text-center mt-2">
+                <p class="text-[10px] text-slate-300">Enter 发送</p>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // --- 移动端侧边栏切换逻辑 ---
+    function toggleSidebar() {
+        const sidebar = document.getElementById('chat-sidebar');
+        if (sidebar.classList.contains('-translate-x-full')) {
+            sidebar.classList.remove('-translate-x-full');
+        } else {
+            sidebar.classList.add('-translate-x-full');
+        }
+    }
+
+    // --- WebSocket 核心逻辑 (保持不变，只是适配了新的UI ID) ---
+    const roomName = "{{ room_name }}";
+    const currentUser = "{{ request.user.username }}";
+    // 自动获取头像或使用默认
+    const myAvatar = "{{ request.user.oauthuser.first.picture|default:'/static/picture/user.png' }}";
+    const otherAvatar = "{% static 'picture/user.png' %}";
+
+    const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const chatSocket = new WebSocket(protocol + window.location.host + '/ws/chat/' + roomName + '/');
+
+    const chatContainer = document.getElementById('chat-messages-container');
+    const inputArea = document.getElementById('chat-input-area');
+    const statusLabel = document.getElementById('connection-status');
+    const sendBtn = document.getElementById('btn-send');
+
+    // 辅助：生成时间字符串
+    function getCurrentTime() {
+        const now = new Date();
+        return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    }
+
+    function appendMessage(username, message, timestamp, isHistory = false) {
+        const isMe = (username === currentUser);
+        timestamp = timestamp || getCurrentTime(); // 如果没有时间戳则使用当前时间
+
+        let html = '';
+        if (isMe) {
+            // 我发送的消息样式 (右侧, 品牌色背景)
+            html = `
+            <div class="flex flex-row-reverse gap-3 msg-animate group">
+                <img src="${myAvatar}" class="w-9 h-9 rounded-full object-cover shadow-sm border border-slate-100 mt-1">
+                <div class="max-w-[75%] flex flex-col items-end">
+                    <div class="flex items-center gap-2 mb-1">
+                         <span class="text-[10px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">${timestamp}</span>
+                         <span class="text-xs font-bold text-slate-700">我</span>
+                    </div>
+                    <div class="px-4 py-2.5 bg-brand-600 text-white rounded-2xl rounded-tr-none shadow-md shadow-brand-100 text-sm leading-relaxed break-words text-left">
+                        ${message}
+                    </div>
+                </div>
+            </div>`;
+        } else {
+            // 别人发送的消息样式 (左侧, 白色背景)
+            html = `
+            <div class="flex gap-3 msg-animate group">
+                <img src="${otherAvatar}" class="w-9 h-9 rounded-full object-cover shadow-sm border border-slate-100 mt-1">
+                <div class="max-w-[75%]">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-xs font-bold text-slate-700">${username}</span>
+                        <span class="text-[10px] text-slate-400">${timestamp}</span>
+                    </div>
+                    <div class="px-4 py-2.5 bg-white border border-slate-200 rounded-2xl rounded-tl-none text-slate-700 shadow-sm text-sm leading-relaxed break-words">
+                        ${message}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        chatContainer.insertAdjacentHTML('beforeend', html);
+
+        if (!isHistory) scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+    }
+
+    // --- WebSocket 事件 ---
+    chatSocket.onopen = function(e) {
+        statusLabel.innerText = "网络通道已建立";
+        statusLabel.classList.add('text-green-500');
+    };
+
+    chatSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'history') {
+            // 清除欢迎语（可选）
+            // chatContainer.innerHTML = '';
+            data.data.forEach(msg => appendMessage(msg.username, msg.message, msg.timestamp, true));
+            chatContainer.scrollTop = chatContainer.scrollHeight; // 历史记录瞬间到底，不需要平滑
+        } else if (data.type === 'new_message') {
+            appendMessage(data.username, data.message, data.timestamp, false);
+        }
+    };
+
+    chatSocket.onclose = function(e) {
+        statusLabel.innerText = "连接已断开 (请刷新页面)";
+        statusLabel.classList.remove('text-green-500');
+        statusLabel.classList.add('text-red-500');
+    };
+
+    // --- 发送逻辑 ---
+    function handleSend() {
+        const message = inputArea.value;
+        if (message.trim() === '') return;
+
+        chatSocket.send(JSON.stringify({ 'message': message }));
+        inputArea.value = '';
+        inputArea.style.height = 'auto'; // 重置高度
+        inputArea.focus();
+    }
+
+    sendBtn.onclick = handleSend;
+
+    inputArea.onkeydown = function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    };
+
+    // 输入框自动高度
+    inputArea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+</script>
+{% endblock %}

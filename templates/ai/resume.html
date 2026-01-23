@@ -12,7 +12,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
     <style>
-        /* === 全局与背景 === */
+        /* === 1. 全局与背景 === */
         body {
             font-family: 'Inter', system-ui, sans-serif;
             background-color: #f1f5f9;
@@ -25,7 +25,7 @@
 
         .chat-layout { height: calc(100vh - 100px); }
 
-        /* === 聊天容器 === */
+        /* === 2. 聊天容器 === */
         .chat-container {
             background-color: #ffffff;
             border: 1px solid #cbd5e1;
@@ -35,7 +35,16 @@
 
         .sidebar { background-color: #f8fafc; border-right: 1px solid #e2e8f0; }
 
-        /* === 欢迎页卡片 === */
+        /* === 3. 核心修复：撑开底部空间 === */
+        #chat-messages::after {
+            content: "";
+            display: block;
+            height: 200px; /* 关键：防止输入框遮挡最后一条消息 */
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        /* === 4. 欢迎页卡片 === */
         .prompt-card {
             background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
             padding: 20px; cursor: pointer; transition: all 0.2s ease;
@@ -52,7 +61,7 @@
             font-size: 16px; margin-bottom: 8px; transition: all 0.2s;
         }
 
-        /* === 悬浮输入区 === */
+        /* === 5. 悬浮输入区 === */
         .input-dock {
             position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
             width: 90%; max-width: 800px;
@@ -67,18 +76,15 @@
             border-color: #10b981; transform: translateX(-50%) translateY(-2px);
         }
 
-        /* === 消息气泡 === */
+        /* === 6. 消息气泡 === */
         .msg-bubble {
             max-width: 85%; padding: 16px 20px; border-radius: 16px;
             position: relative; font-size: 15px; line-height: 1.7;
             box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         }
-        /* [修改] 用户气泡：翡翠绿渐变 */
         .msg-user {
             background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-            color: white;
-            border-bottom-right-radius: 4px;
-            margin-left: auto;
+            color: white; border-bottom-right-radius: 4px; margin-left: auto;
             box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
         }
         .msg-ai {
@@ -86,8 +92,8 @@
             color: #334155; border-bottom-left-radius: 4px;
         }
 
-        /* Toast & Modal */
-        #toast-container { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; display: flex; flex-direction: column; gap: 10px; }
+        /* === 7. Toast & Modal === */
+        #toast-container { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; display: flex; flex-direction: column; gap: 10px; width: max-content; }
         .toast-item {
             pointer-events: auto; background: #fff; padding: 10px 24px; border-radius: 50px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid #e2e8f0;
@@ -98,6 +104,7 @@
         .toast-warning .toast-icon { color: #f59e0b; }
         .toast-success .toast-icon { color: #10b981; }
         .toast-error .toast-icon { color: #ef4444; }
+        .toast-info .toast-icon { color: #3b82f6; }
 
         #custom-modal { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: 0.2s; }
         #custom-modal.active { opacity: 1; visibility: visible; }
@@ -110,16 +117,22 @@
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         .custom-scroll::-webkit-scrollbar-track { background: transparent; }
 
+        /* 动画与光标 */
         .cursor::after { content: '▋'; display: inline-block; animation: blink 1s infinite; color: #10b981; margin-left: 2px; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-in { animation: slideIn 0.3s forwards; }
 
+        /* Markdown */
         .prose strong { color: #0f172a; font-weight: 700; background: linear-gradient(to top, #e2e8f0 40%, transparent 40%); }
         .prose pre { margin: 0.5em 0; padding: 0; background: transparent; }
+        .hljs { border-radius: 8px; padding: 12px; font-size: 13px; background: #282c34; }
     </style>
 {% endblock %}
 
 {% block main-content %}
 <div id="toast-container"></div>
+
 <div id="custom-modal">
     <div class="modal-bg" onclick="closeModal()"></div>
     <div class="modal-box">
@@ -127,8 +140,8 @@
             <div class="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-500 text-xl">
                 <i class="fas fa-eraser"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-800 mb-2">清空会话</h3>
-            <p class="text-sm text-slate-500 mb-6">确定要开始新的诊断吗？当前记录将被清除。</p>
+            <h3 id="modal-title" class="text-lg font-bold text-slate-800 mb-2">提示</h3>
+            <p id="modal-text" class="text-sm text-slate-500 mb-6">内容...</p>
             <div class="flex gap-3 justify-center">
                 <button class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-sm font-bold transition" onclick="closeModal()">取消</button>
                 <button class="px-5 py-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-sm font-bold shadow-lg transition" id="modal-confirm-btn">确定</button>
@@ -145,19 +158,15 @@
 
         <div class="w-64 sidebar hidden md:flex flex-col">
             <div class="p-4">
-                <button onclick="resetChat()" class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl hover:border-emerald-400 hover:text-emerald-600 hover:shadow-md transition-all text-sm font-bold group">
+                <button onclick="confirmResetChat()" class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl hover:border-emerald-400 hover:text-emerald-600 hover:shadow-md transition-all text-sm font-bold group">
                     <i class="fas fa-file-medical text-slate-400 group-hover:text-emerald-500"></i> 新建诊断
                 </button>
             </div>
 
             <div class="flex-1 overflow-y-auto custom-scroll px-4 pb-4">
                 <div class="text-[10px] font-bold text-slate-400 py-3 uppercase tracking-wider border-b border-slate-100 mb-2">历史记录</div>
-                <div class="text-center py-12">
-                    <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-slate-300 mb-2 border border-slate-200">
-                        <i class="far fa-folder-open"></i>
+                <div id="session-list-container">
                     </div>
-                    <p class="text-xs text-slate-400">暂无记录</p>
-                </div>
             </div>
 
             <div class="p-4 border-t border-slate-200">
@@ -166,6 +175,7 @@
                         {{ request.user.username|slice:":1"|upper }}
                     </div>
                     <div class="text-sm font-bold text-slate-600 truncate flex-1">{{ request.user.username }}</div>
+                    <i class="fas fa-cog text-slate-400 hover:text-emerald-500 cursor-pointer transition-colors"></i>
                 </div>
             </div>
         </div>
@@ -205,7 +215,7 @@
                 </div>
             </div>
 
-            <div id="chat-messages" class="flex-1 overflow-y-auto custom-scroll p-4 md:p-10 space-y-8 pb-36 z-10 relative hidden"></div>
+            <div id="chat-messages" class="flex-1 overflow-y-auto custom-scroll p-4 md:p-10 space-y-8 z-10 relative hidden"></div>
 
             <div class="input-dock">
                 <form id="chat-form" class="flex items-end gap-3">
@@ -236,13 +246,64 @@
 
 {% block extra_scripts %}
 <script>
-    const messagesContainer = document.getElementById('chat-messages');
-    const welcomeScreen = document.getElementById('welcome-screen');
-    const chatForm = document.getElementById('chat-form');
-    const userInput = document.getElementById('user-input');
-    const sendBtn = document.getElementById('send-btn');
-    const fileUpload = document.getElementById('resume-upload');
+    // --- 1. 配置与状态管理 ---
+    const CONFIG = {
+        API_SESSIONS: '/ai/api/sessions/',
+        SSE_URL: '/sse/notify/',
+        SYSTEM_PROMPT: "你是一位资深的简历精修专家和职业规划顾问。请基于用户提供的简历内容或问题，从专业角度提供修改建议。关注点包括：STAR法则的应用、量化成果、措辞的专业性、以及与目标岗位的匹配度。请直接给出修改后的示例。"
+    };
 
+    const STATE = {
+        currentSessionId: null,
+        evtSource: null,
+        isGenerating: false,
+        modalCallback: null
+    };
+
+    const DOM = {
+        container: document.getElementById('chat-messages'),
+        welcome: document.getElementById('welcome-screen'),
+        form: document.getElementById('chat-form'),
+        input: document.getElementById('user-input'),
+        btn: document.getElementById('send-btn'),
+        sidebarList: document.getElementById('session-list-container'),
+        fileInput: document.getElementById('resume-upload'),
+        modal: document.getElementById('custom-modal'),
+        modalTitle: document.getElementById('modal-title'),
+        modalText: document.getElementById('modal-text')
+    };
+
+    // --- 2. 初始化 ---
+    document.addEventListener('DOMContentLoaded', () => {
+        loadSessionList();
+        setupSSE();
+    });
+
+    function setupSSE() {
+        if (STATE.evtSource) return;
+        STATE.evtSource = new EventSource(CONFIG.SSE_URL);
+
+        STATE.evtSource.addEventListener('messageDelta', (e) => {
+            const data = JSON.parse(e.data);
+            if (data.message_id && document.getElementById(`ai-bubble-${data.message_id}`)) {
+                updateAiBubble(data.message_id, data.delta);
+            }
+        });
+
+        STATE.evtSource.addEventListener('messageComplete', (e) => {
+            const data = JSON.parse(e.data);
+            finishAiBubble(data.message_id);
+            loadSessionList(); // 刷新侧边栏
+        });
+
+        STATE.evtSource.addEventListener('messageError', (e) => {
+            const data = JSON.parse(e.data);
+            showToast(data.error || "生成出错", "error");
+            finishAiBubble(data.message_id, true);
+        });
+    }
+
+    // --- 3. API 核心 ---
     function getCookie(name) {
         let cookieValue = null;
         if (document.cookie && document.cookie !== '') {
@@ -258,45 +319,191 @@
         return cookieValue;
     }
 
-    function showToast(msg, type='success') {
-        const container = document.getElementById('toast-container');
-        const el = document.createElement('div');
-        const iconClass = type === 'success' ? 'toast-success' : (type === 'warning' ? 'toast-warning' : 'toast-error');
-        const icon = type === 'success' ? '<i class="fas fa-check-circle"></i>' : (type === 'warning' ? '<i class="fas fa-exclamation-triangle"></i>' : '<i class="fas fa-times-circle"></i>');
+    async function apiCall(url, method = 'GET', body = null) {
+        const headers = { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') };
+        const options = { method, headers };
+        if (body) options.body = JSON.stringify(body);
 
-        el.className = `toast-item ${iconClass}`;
-        el.innerHTML = `<span class="toast-icon">${icon}</span> <span>${msg}</span>`;
-        container.appendChild(el);
-        setTimeout(() => el.classList.add('show'), 10);
-        setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3000);
+        const res = await fetch(url, options);
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `请求失败: ${res.status}`);
+        }
+        return method === 'DELETE' ? null : res.json();
     }
 
-    let confirmCallback = null;
-    function showConfirm(onConfirm) {
-        confirmCallback = onConfirm;
-        document.getElementById('custom-modal').classList.add('active');
+    // --- 4. 会话管理 ---
+    async function loadSessionList() {
+        try {
+            const res = await apiCall(CONFIG.API_SESSIONS, 'GET');
+            renderSidebarList(res.data);
+        } catch (e) { console.error(e); }
     }
-    function closeModal() {
-        document.getElementById('custom-modal').classList.remove('active');
-        confirmCallback = null;
-    }
-    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
-        if(confirmCallback) confirmCallback();
-        closeModal();
-    });
 
-    // --- 文件上传逻辑 ---
-    fileUpload.addEventListener('change', async (e) => {
+    async function createAndStartSession(firstMessage, titlePrefix = "") {
+        try {
+            // 如果是文件上传，标题带上文件名，否则取内容前10字
+            const title = titlePrefix ? titlePrefix : firstMessage.slice(0, 10);
+
+            const payload = {
+                title: title,
+                provider: 'qwen', // 保持和后端一致的模型配置
+                system_prompt: CONFIG.SYSTEM_PROMPT
+            };
+
+            const session = await apiCall(CONFIG.API_SESSIONS, 'POST', payload);
+            STATE.currentSessionId = session.id;
+
+            activateChatUI();
+            await loadSessionList();
+
+            // 发送第一条消息
+            await sendMessageToBackend(firstMessage);
+        } catch (e) {
+            showToast(e.message, 'error');
+            resetUIState();
+        }
+    }
+
+    async function loadSession(sessionId) {
+        if (STATE.isGenerating) {
+            showToast("请等待当前回复生成完毕", "warning");
+            return;
+        }
+        try {
+            STATE.currentSessionId = sessionId;
+            activateChatUI();
+            DOM.container.innerHTML = '';
+
+            const data = await apiCall(`${CONFIG.API_SESSIONS}${sessionId}/messages/`);
+            data.messages.forEach(msg => {
+                if (msg.role === 'user') appendUserBubble(msg.content);
+                else if (msg.role === 'assistant') appendAiBubble(msg.content, msg.id, true);
+            });
+            updateSidebarActiveState(sessionId);
+        } catch (e) {
+            showToast("加载会话失败", "error");
+        }
+    }
+
+    // --- 5. 消息发送与流式处理 ---
+    async function handleChatSubmit(e) {
+        e.preventDefault();
+        const content = DOM.input.value.trim();
+        if (!content || STATE.isGenerating) return;
+
+        DOM.input.value = '';
+        DOM.input.style.height = 'auto';
+        toggleInputState(false);
+        appendUserBubble(content);
+
+        if (!STATE.currentSessionId) {
+            await createAndStartSession(content);
+        } else {
+            await sendMessageToBackend(content);
+        }
+    }
+
+    async function sendMessageToBackend(content) {
+        STATE.isGenerating = true;
+        try {
+            const tempUiId = 'temp-ai-' + Date.now();
+            createPlaceholderAiBubble(tempUiId);
+
+            const res = await apiCall(
+                `${CONFIG.API_SESSIONS}${STATE.currentSessionId}/messages/`,
+                'POST',
+                { content: content }
+            );
+
+            // 更新占位符 ID
+            const bubble = document.getElementById(tempUiId);
+            if (bubble) {
+                bubble.id = `ai-bubble-${res.message_id}`;
+                const contentDiv = bubble.querySelector('.markdown-body');
+                if(contentDiv) contentDiv.id = `ai-content-${res.message_id}`;
+            }
+        } catch (e) {
+            showToast(e.message, 'error');
+            document.getElementById(`temp-ai-${Date.now()}`)?.remove();
+            STATE.isGenerating = false;
+            toggleInputState(true);
+        }
+    }
+
+    // --- 6. 文件上传 (伪装成消息发送) ---
+    DOM.fileInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        welcomeScreen.classList.add('hidden');
-        messagesContainer.classList.remove('hidden');
+        const fakeContent = `[用户上传了文件: ${file.name}] \n请帮我分析这份简历文件。`;
 
-        // 用户消息：文件卡片 (修正颜色)
-        const fileMsgDiv = document.createElement('div');
-        fileMsgDiv.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto animate-fade-in-up';
-        fileMsgDiv.innerHTML = `
+        // 1. 如果没有会话，先创建
+        if (!STATE.currentSessionId) {
+            // 这里我们无法真正把文件传给后端(没有对应API)，所以我们在界面上模拟
+            // 实际上会创建一个新会话，并把文件名作为 Prompt 的一部分
+            activateChatUI();
+            appendUserFileBubble(file.name, file.size);
+
+            // 创建会话并触发 AI
+            await createAndStartSession(fakeContent, `简历诊断-${file.name}`);
+        } else {
+            // 已有会话，直接追加
+            appendUserFileBubble(file.name, file.size);
+            await sendMessageToBackend(fakeContent);
+        }
+
+        DOM.fileInput.value = ''; // 重置
+    });
+
+    // --- 7. UI 渲染函数 ---
+    function renderSidebarList(sessions) {
+        const container = DOM.sidebarList;
+        container.innerHTML = '';
+        if (sessions.length === 0) {
+            container.innerHTML = `<div class="text-center py-12"><div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-slate-300 mb-2 border border-slate-200"><i class="far fa-folder-open"></i></div><p class="text-xs text-slate-400">暂无记录</p></div>`;
+            return;
+        }
+
+        sessions.forEach(sess => {
+            const div = document.createElement('div');
+            const isActive = sess.id === STATE.currentSessionId;
+            div.className = `group flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all mb-1 ${isActive ? 'bg-white shadow-sm border border-slate-200 text-emerald-600' : 'hover:bg-slate-100 text-slate-600 border border-transparent'}`;
+            div.onclick = () => loadSession(sess.id);
+
+            div.innerHTML = `
+                <div class="text-lg"><i class="fas fa-file-alt ${isActive ? 'text-emerald-500' : 'text-slate-300 group-hover:text-emerald-400'}"></i></div>
+                <div class="flex-1 truncate text-sm font-medium">${sess.title}</div>
+                <div class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500 text-xs px-2 js-delete-btn">
+                    <i class="fas fa-trash"></i>
+                </div>
+            `;
+            div.querySelector('.js-delete-btn').addEventListener('click', (e) => deleteSession(e, sess.id));
+            container.appendChild(div);
+        });
+    }
+
+    function updateSidebarActiveState(activeId) { loadSessionList(); }
+
+    function appendUserBubble(text) {
+        const div = document.createElement('div');
+        div.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto animate-slide-in';
+        div.innerHTML = `
+            <div class="w-9 h-9 rounded-full bg-emerald-600 flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-md">
+                <i class="fas fa-user text-xs"></i>
+            </div>
+            <div class="flex-1 flex justify-end">
+                <div class="msg-bubble msg-user whitespace-pre-wrap shadow-md">${text.replace(/</g, "&lt;")}</div>
+            </div>
+        `;
+        DOM.container.appendChild(div);
+        scrollToBottom();
+    }
+
+    function appendUserFileBubble(fileName, fileSize) {
+        const div = document.createElement('div');
+        div.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto animate-slide-in';
+        div.innerHTML = `
             <div class="w-9 h-9 rounded-full bg-emerald-600 flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-md">
                 <i class="fas fa-user text-xs"></i>
             </div>
@@ -306,158 +513,197 @@
                         <i class="far fa-file-pdf"></i>
                     </div>
                     <div>
-                        <div class="font-bold text-sm">${file.name}</div>
-                        <div class="text-xs opacity-80">${(file.size/1024).toFixed(1)} KB</div>
+                        <div class="font-bold text-sm">${fileName}</div>
+                        <div class="text-xs opacity-80">${(fileSize/1024).toFixed(1)} KB</div>
                     </div>
                 </div>
             </div>
         `;
-        messagesContainer.appendChild(fileMsgDiv);
+        DOM.container.appendChild(div);
         scrollToBottom();
-
-        const aiBubbleId = appendAiLoading();
-        const formData = new FormData();
-        formData.append('resume_file', file);
-
-        try {
-            const response = await fetch('/api/chat/upload_resume/', {
-                method: 'POST',
-                headers: { 'X-CSRFToken': getCookie('csrftoken') },
-                body: formData
-            });
-
-            if (!response.ok) throw new Error("Upload Failed");
-
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let aiText = "";
-            const bubbleContent = document.getElementById(aiBubbleId);
-            bubbleContent.innerHTML = '<span class="cursor"></span>';
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                aiText += decoder.decode(value);
-                bubbleContent.innerHTML = marked.parse(aiText);
-                scrollToBottom();
-            }
-        } catch (error) {
-            document.getElementById(aiBubbleId).innerHTML = `<span class="text-rose-500">文件解析失败，请检查格式或网络。</span>`;
-            showToast('上传失败', 'error');
-        } finally {
-            fileUpload.value = '';
-        }
-    });
-
-    // --- 聊天逻辑 ---
-    function usePrompt(text) {
-        userInput.value = text;
-        handleChat(new Event('submit'));
     }
 
-    userInput.addEventListener('input', function() {
+    function createPlaceholderAiBubble(tempId) {
+        const div = document.createElement('div');
+        div.id = tempId;
+        div.className = 'flex gap-4 w-full max-w-4xl mx-auto';
+        div.innerHTML = `
+            <div class="w-9 h-9 rounded-xl bg-white flex-shrink-0 flex items-center justify-center text-emerald-600 text-sm shadow-sm border border-slate-100 mt-1">
+                <i class="fas fa-magic"></i>
+            </div>
+            <div class="flex-1">
+                <div class="msg-bubble msg-ai prose max-w-none shadow-sm bg-white">
+                    <div class="markdown-body min-h-[24px]">
+                        <div class="flex gap-1 items-center h-6">
+                            <div class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></div>
+                            <div class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                            <div class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        DOM.container.appendChild(div);
+        scrollToBottom();
+    }
+
+    function appendAiBubble(content, msgId) {
+        const div = document.createElement('div');
+        div.className = 'flex gap-4 w-full max-w-4xl mx-auto';
+        div.innerHTML = `
+            <div class="w-9 h-9 rounded-xl bg-white flex-shrink-0 flex items-center justify-center text-emerald-600 text-sm shadow-sm border border-slate-100 mt-1">
+                <i class="fas fa-magic"></i>
+            </div>
+            <div class="flex-1">
+                <div class="msg-bubble msg-ai prose max-w-none shadow-sm bg-white" id="ai-bubble-${msgId}">
+                    <div class="markdown-body" id="ai-content-${msgId}"></div>
+                </div>
+            </div>
+        `;
+        DOM.container.appendChild(div);
+        const contentDiv = div.querySelector('.markdown-body');
+        contentDiv.innerHTML = marked.parse(content || '');
+        contentDiv.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
+        scrollToBottom();
+    }
+
+    function updateAiBubble(msgId, delta) {
+        const contentDiv = document.getElementById(`ai-content-${msgId}`);
+        if (!contentDiv) return;
+        if (!contentDiv.dataset.raw) contentDiv.dataset.raw = "";
+        contentDiv.dataset.raw += delta;
+        contentDiv.innerHTML = marked.parse(contentDiv.dataset.raw) + '<span class="cursor"></span>';
+        scrollToBottom();
+    }
+
+    function finishAiBubble(msgId) {
+        const contentDiv = document.getElementById(`ai-content-${msgId}`);
+        if (contentDiv) {
+            const cursor = contentDiv.querySelector('.cursor');
+            if(cursor) cursor.remove();
+            contentDiv.innerHTML = marked.parse(contentDiv.dataset.raw || contentDiv.innerText);
+            contentDiv.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
+        }
+        STATE.isGenerating = false;
+        toggleInputState(true);
+        scrollToBottom();
+    }
+
+    // --- 8. 辅助功能 ---
+    function toggleInputState(enabled) {
+        if (enabled) {
+            DOM.btn.removeAttribute('disabled');
+            DOM.btn.classList.replace('bg-slate-200', 'bg-emerald-600');
+            DOM.input.focus();
+        } else {
+            DOM.btn.setAttribute('disabled', 'true');
+            DOM.btn.classList.replace('bg-emerald-600', 'bg-slate-200');
+        }
+    }
+
+    function activateChatUI() {
+        DOM.welcome.classList.add('hidden');
+        DOM.container.classList.remove('hidden');
+    }
+
+    function resetUIState() {
+        DOM.welcome.classList.remove('hidden');
+        DOM.container.classList.add('hidden');
+        STATE.currentSessionId = null;
+        STATE.isGenerating = false;
+    }
+
+    function scrollToBottom() {
+        requestAnimationFrame(() => DOM.container.scrollTop = DOM.container.scrollHeight);
+    }
+
+    // Modal & Toast
+    function showModal(title, text, onConfirm) {
+        DOM.modalTitle.innerText = title;
+        DOM.modalText.innerText = text;
+        STATE.modalCallback = onConfirm;
+        DOM.modal.classList.add('active');
+    }
+    window.closeModal = function() {
+        DOM.modal.classList.remove('active');
+        STATE.modalCallback = null;
+    }
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+        if (STATE.modalCallback) STATE.modalCallback();
+        closeModal();
+    });
+
+    window.confirmResetChat = function() {
+        if (!STATE.currentSessionId) { resetUIState(); return; }
+        showModal('新建诊断', '确定要结束当前会话吗？', () => {
+            resetUIState();
+            DOM.container.innerHTML = '';
+            loadSessionList();
+        });
+    }
+
+    window.deleteSession = function(e, id) {
+        e.stopPropagation();
+        showModal('删除记录', '确定要删除这条诊断记录吗？', async () => {
+            try {
+                await apiCall(`${CONFIG.API_SESSIONS}${id}/messages/`, 'DELETE');
+                if (STATE.currentSessionId === id) confirmResetChat();
+                else loadSessionList();
+                showToast("记录已删除");
+            } catch(err) { showToast("删除失败", "error"); }
+        });
+    }
+
+    window.usePrompt = function(text) {
+        // 1. 无论当前状态如何，点击卡片后先清空输入框并重置高度
+        DOM.input.value = '';
+        DOM.input.style.height = 'auto';
+        toggleInputState(false); // 禁用发送按钮，恢复灰色
+
+        // 2. UI 上显示用户的气泡
+        appendUserBubble(text);
+
+        // 3. 根据当前是否有会话，决定是“新建”还是“追加”
+        if (!STATE.currentSessionId) {
+             createAndStartSession(text);
+        } else {
+             sendMessageToBackend(text);
+        }
+    };
+
+    DOM.input.addEventListener('input', function() {
         this.style.height = 'auto';
         this.style.height = (this.scrollHeight) + 'px';
-        if (this.value.trim().length > 0) {
-            sendBtn.removeAttribute('disabled');
-            sendBtn.classList.replace('bg-slate-200', 'bg-emerald-600');
-        } else {
-            sendBtn.setAttribute('disabled', 'true');
-            sendBtn.classList.replace('bg-emerald-600', 'bg-slate-200');
+        if (this.value.trim().length > 0 && !STATE.isGenerating) toggleInputState(true);
+        else {
+             DOM.btn.setAttribute('disabled', 'true');
+             DOM.btn.classList.replace('bg-emerald-600', 'bg-slate-200');
         }
     });
 
-    userInput.addEventListener('keydown', function(e) {
+    DOM.input.addEventListener('keydown', function(e) {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            if (!sendBtn.disabled) chatForm.dispatchEvent(new Event('submit'));
+            if (!DOM.btn.disabled) DOM.form.dispatchEvent(new Event('submit'));
         }
     });
 
-    chatForm.addEventListener('submit', handleChat);
+    DOM.form.addEventListener('submit', handleChatSubmit);
 
-    async function handleChat(e) {
-        e.preventDefault();
-        const message = userInput.value.trim();
-        if (!message) return;
+    window.showToast = function(msg, type='success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        let iconHtml = '', colorClass = '';
+        if (type === 'success') { iconHtml = '<i class="fas fa-check-circle"></i>'; colorClass = 'toast-success'; }
+        else if (type === 'warning') { iconHtml = '<i class="fas fa-exclamation-triangle"></i>'; colorClass = 'toast-warning'; }
+        else if (type === 'error') { iconHtml = '<i class="fas fa-times-circle"></i>'; colorClass = 'toast-error'; }
+        else { iconHtml = '<i class="fas fa-info-circle"></i>'; colorClass = 'toast-info'; }
 
-        welcomeScreen.classList.add('hidden');
-        messagesContainer.classList.remove('hidden');
-
-        userInput.value = '';
-        userInput.style.height = 'auto';
-        sendBtn.setAttribute('disabled', 'true');
-        sendBtn.classList.replace('bg-emerald-600', 'bg-slate-200');
-
-        appendUserMessage(message);
-        const aiBubbleId = appendAiLoading();
-
-        try {
-            const response = await fetch('/api/chat/stream/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
-                body: JSON.stringify({ message: message })
-            });
-
-            if (!response.ok) throw new Error("Server Error");
-
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let aiText = "";
-            const bubbleContent = document.getElementById(aiBubbleId);
-            bubbleContent.innerHTML = '<span class="cursor"></span>';
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                aiText += decoder.decode(value);
-                bubbleContent.innerHTML = marked.parse(aiText);
-                bubbleContent.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
-                scrollToBottom();
-            }
-        } catch (error) {
-            document.getElementById(aiBubbleId).innerHTML = `<span class="text-rose-500 text-sm"><i class="fas fa-exclamation-circle mr-1"></i> 连接失败，请稍后重试。</span>`;
-            showToast('发送失败', 'error');
-        }
-    }
-
-    function appendUserMessage(text) {
-        const div = document.createElement('div');
-        div.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto animate-fade-in-up';
-        div.innerHTML = `
-            <div class="w-9 h-9 rounded-full bg-emerald-600 flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-md">
-                <i class="fas fa-user text-xs"></i>
-            </div>
-            <div class="flex-1 flex justify-end"><div class="msg-bubble msg-user whitespace-pre-wrap shadow-md">${text.replace(/</g, "&lt;")}</div></div>
-        `;
-        messagesContainer.appendChild(div);
-        scrollToBottom();
-    }
-
-    function appendAiLoading() {
-        const id = 'ai-' + Date.now();
-        const div = document.createElement('div');
-        div.className = 'flex gap-4 w-full max-w-4xl mx-auto animate-fade-in-up';
-        div.innerHTML = `
-            <div class="w-9 h-9 rounded-xl bg-white flex-shrink-0 flex items-center justify-center text-emerald-600 text-sm shadow-sm border border-slate-100 mt-1"><i class="fas fa-magic"></i></div>
-            <div class="flex-1"><div class="msg-bubble msg-ai prose max-w-none shadow-sm" id="${id}"><div class="flex gap-1 items-center h-6"><div class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></div><div class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div><div class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div></div></div></div>
-        `;
-        messagesContainer.appendChild(div);
-        scrollToBottom();
-        return id;
-    }
-
-    function scrollToBottom() { messagesContainer.scrollTop = messagesContainer.scrollHeight; }
-
-    function resetChat() {
-        if(messagesContainer.children.length > 0) {
-            showConfirm(() => {
-                messagesContainer.innerHTML = '';
-                messagesContainer.classList.add('hidden');
-                welcomeScreen.classList.remove('hidden');
-                showToast('已开启新诊断');
-            });
-        }
+        el.className = `toast-item ${colorClass}`;
+        el.innerHTML = `<span class="toast-icon text-lg">${iconHtml}</span> <span class="toast-text">${msg}</span>`;
+        container.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3000);
     }
 </script>
 {% endblock %}

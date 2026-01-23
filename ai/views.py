@@ -15,8 +15,6 @@ from .utils import estimate_token_count # 复用之前的工具函数
 
 logger = logging.getLogger(__name__)
 
-# Create your views here.
-
 
 def accommodateView(request):
     return render(request,'ai/accommodate.html')
@@ -43,6 +41,7 @@ def session_list_view(request):
     GET: 获取会话列表
     POST: 创建新会话
     """
+    # Get
     # 获取会话列表
     if request.method == "GET":
         # 按需查找用户历史会话
@@ -53,27 +52,28 @@ def session_list_view(request):
 
         return JsonResponse({"data": list(sessions)}, status=200)
 
+    # Post
     # 创建新会话
-
     # 拿到前端传送的Json字符payLoad
     try:
         payload = json.loads(request.body.decode("utf-8"))
     except json.JSONDecodeError:
         return HttpResponseBadRequest("Invalid JSON")
 
-    # payLoad数据提取, 得到当前的title和模型商
+    # 得到当前会话的 title 和 modelProvider
     title = payload.get("title", "").strip() or "新的会话"
     provider_name = payload.get("provider", "qwen")  # 默认为qwen
 
-    # 目前前端尚未传递, 为空, 可以在此处自定义systemRole
+    # 目前前端尚未传递, 为空, 模型system设定
     system_prompt = payload.get("system_prompt", "").strip()
 
-    # 根据名字, 校验Provider是否存在
+    # 根据前端给的ProviderName来获取对应的Provider
     try:
         provider = ModelProvider.objects.get(name=provider_name)
     except ModelProvider.DoesNotExist:
         return JsonResponse({"error": f"不支持的模型: {provider_name}"}, status=400)
 
+    # 创建本次对话的session
     try:
         with transaction.atomic():
             # 创建 Session
@@ -148,16 +148,19 @@ def session_detail_view(request, session_id):
 
     # 发送消息 (POST)
     elif request.method == "POST":
-        # 取出内容
+
+        # 提取用户输入内容
         try:
             payload = json.loads(request.body.decode("utf-8"))
         except json.JSONDecodeError:
             return HttpResponseBadRequest("Invalid JSON")
+
         content = payload.get("content", "").strip()
 
         if not content:
             return JsonResponse({"error": "内容不能为空"}, status=400)
 
+        # 计算输入Token数
         input_tokens = estimate_token_count(content)
 
         try:
@@ -189,7 +192,7 @@ def session_detail_view(request, session_id):
                 )
 
                 # 提交事务后触发 Celery
-                provider_name = session.provider.name if session.provider else "qwen"
+                provider_name = session.provider.name if session.provider else "qwen"  # 默认qwen
 
                 transaction.on_commit(
                     lambda: generate_response_task.delay(
@@ -207,12 +210,13 @@ def session_detail_view(request, session_id):
             logger.error(f"发送消息异常: {e}", exc_info=True)
             return JsonResponse({"error": "消息发送失败"}, status=500)
 
+
     # 删除会话
     elif request.method == "DELETE":
         session.is_deleted = True
         session.save(update_fields=['is_deleted'])
         return JsonResponse({"status": "deleted"}, status=204)
-
+#
 #
 # import os
 # import ast

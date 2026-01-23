@@ -28,5 +28,7 @@ urlpatterns = [
 
         path("api/favorites/", views.favorite_jobs, name="favorite_jobs"),
         path("favorites/",views.favorite,name="favorite"),
+
+
 ]
 

@@ -85,10 +85,13 @@
             </button>
             <div class="cs-sidebar-submenu pl-4 space-y-1">
                 <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
-                    <a href="#"
+                    <a href="/personalInfo/"
                        class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50 transition-colors">个人信息</a>
-                    <a href="#"
+                    <a href="/vocationProfile/"
+                       class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50 transition-colors">职业画像</a>
+                    <a href="/changePassword/"
                        class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50 transition-colors">修改密码</a>
+
                 </div>
             </div>
         </div>
@@ -178,7 +181,7 @@
                 <div class="border-l-2 border-slate-100 pl-3 ml-2.5 mt-1 space-y-1">
                     <a href="{% url 'article:index' %}"
                        class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">贴吧</a>
-                    <a href="#"
+                    <a href="{% url 'chat:chat' 'global' %}"
                        class="block px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-brand-600 hover:bg-slate-50">聊天室</a>
                 </div>
             </div>
@@ -423,9 +426,23 @@
 
 </div>
 
+
+<script src="https://o.alicdn.com/appflow/chatbot/v1/AppflowChatSDK.js"></script>
+<script>
+    window.APPFLOW_CHAT_SDK.init({
+    integrateConfig: {
+        integrateId: 'cit-2f948f7ea2154e27a664',
+        domain: {
+            requestDomain: 'https://1775231512747146.appflow.aliyunnest.com'
+        }
+    }
+});
+</script>
+
 <script src="{% static 'js/externalReferences/jquery@3_6_0.js' %}"></script>
 
 <script src="{% static 'js/interface/base.js' %}"></script>
+
 
 {% block extra_scripts %}{% endblock %}
 </body>

@@ -1,9 +1,7 @@
 import re
-import json
 from django.db import models, transaction
 from django.contrib.auth import get_user_model
 from django.db.models import F
-from django.utils import timezone
 from django.conf import settings
 
 User = get_user_model()
@@ -26,14 +24,14 @@ class ModelProvider(models.Model):
     description = models.TextField(blank=True, null=True)
 
     supported_models = models.JSONField(
-        default=["qwen-turbo", "qwen-plus", "qwen-max"],
+        default=list,
         help_text="允许调用的模型名称列表，例如：['qwen-turbo', 'qwen-plus']"
     )
 
-    default_model = models.CharField(max_length=64, blank=True, null=True,default='qwen-plus')
+    default_model = models.CharField(max_length=64, blank=True, null=True,default='qwen-flash')
 
     def __str__(self):
-        return self.name
+        return f'{self.name}ModelProvider'
 
 class ApiKey(models.Model):
     """

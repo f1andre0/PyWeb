@@ -15,8 +15,10 @@ from .exceptions import (
 # 获取 logger
 logger = logging.getLogger(__name__)
 
-
 class BaseProviderAdapter:
+    """
+    模型适配器, 用来控制模型厂商和对应模型版本
+    """
     # 根据provider.name拿到对应Provider
     def __init__(self, provider_name: str):
         try:
@@ -26,7 +28,7 @@ class BaseProviderAdapter:
 
         self.provider_name = provider_name
         self.base_url = self.model_provider.base_url
-        self.ApiKey = ApiKeyManager.get_key_for_provider(self.provider_name)
+        self.ApiKey = ApiKeyManager.get_key_for_provider(self.provider_name) # 多个Key情况下选择最优Key
         self.api_key = self.ApiKey.api_key
 
         # 示例数据结构: ["qwen-turbo", "qwen-plus", "qwen-max"]
@@ -59,7 +61,7 @@ class QwenAdapter(BaseProviderAdapter):
             max_retries=1,  # 建议减少自动重试，由上层控制
         )
         # 默认模型确定
-        self.default_model = self.model_provider.default_model or "qwen-plus"
+        self.default_model = self.model_provider.default_model or "qwen-flash"
 
         # 确保默认模型也在白名单内
         if self.default_model not in self.allowed_models:

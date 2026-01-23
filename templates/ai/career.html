@@ -17,7 +17,7 @@
             font-family: 'Inter', system-ui, sans-serif;
             background-color: #f8fafc;
             background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-            background-size: 20px 20px;
+            background-size: 24px 24px;
             color: #0f172a;
         }
 
@@ -53,8 +53,8 @@
             z-index: 50; transition: all 0.3s;
         }
         .input-dock:focus-within {
-            box-shadow: 0 20px 50px -12px rgba(59, 130, 246, 0.2);
-            border-color: #3b82f6; transform: translateX(-50%) translateY(-2px);
+            box-shadow: 0 20px 50px -12px rgba(37, 99, 235, 0.2);
+            border-color: #2563eb; transform: translateX(-50%) translateY(-2px);
         }
 
         /* === 5. 消息气泡 === */
@@ -63,10 +63,11 @@
             position: relative; font-size: 15px; line-height: 1.7;
             box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         }
-        /* 用户：深蓝渐变 */
+        /* 用户：商务蓝渐变 */
         .msg-user {
-            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
             color: white; border-bottom-right-radius: 4px; margin-left: auto;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
         }
         /* AI：白色 */
         .msg-ai {
@@ -92,15 +93,15 @@
             font-size: 16px; margin-bottom: 8px; transition: all 0.2s;
         }
 
-        /* === 7. Toast & Modal (复用优化版) === */
-        #toast-container { position: fixed; top: 30px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; display: flex; flex-direction: column; gap: 10px; width: max-content; }
+        /* === 7. Toast & Modal === */
+        #toast-container { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; display: flex; flex-direction: column; gap: 10px; width: max-content; }
         .toast-item {
-            pointer-events: auto; background: #fff; padding: 10px 24px; border-radius: 9999px;
-            box-shadow: 0 10px 30px -5px rgba(0,0,0,0.12); border: 1px solid #e2e8f0;
-            display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500;
-            opacity: 0; transform: translateY(-20px) scale(0.95); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: auto; background: #fff; padding: 10px 24px; border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid #e2e8f0;
+            display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500;
+            opacity: 0; transform: translateY(-20px); transition: all 0.3s;
         }
-        .toast-item.show { opacity: 1; transform: translateY(0) scale(1); }
+        .toast-item.show { opacity: 1; transform: translateY(0); }
         .toast-warning .toast-icon { color: #f59e0b; }
         .toast-success .toast-icon { color: #10b981; }
         .toast-error .toast-icon { color: #ef4444; }
@@ -122,8 +123,10 @@
         @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .animate-slide-in { animation: slideIn 0.3s forwards; }
 
-        /* Markdown 强调色调整 */
+        /* Markdown */
         .prose strong { color: #1e3a8a; font-weight: 700; background: linear-gradient(to top, #dbeafe 40%, transparent 40%); }
+        .prose pre { margin: 0.5em 0; padding: 0; background: transparent; }
+        .hljs { border-radius: 8px; padding: 12px; font-size: 13px; background: #282c34; }
     </style>
 {% endblock %}
 
@@ -133,11 +136,16 @@
 <div id="custom-modal">
     <div class="modal-bg" onclick="closeModal()"></div>
     <div class="modal-box">
-        <h3 id="modal-title" class="text-lg font-bold text-slate-800 mb-2 text-center">提示</h3>
-        <p id="modal-text" class="text-sm text-slate-500 mb-6 text-center">内容...</p>
-        <div class="flex gap-3 justify-center">
-            <button class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-sm font-bold transition" onclick="closeModal()">取消</button>
-            <button class="px-5 py-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-sm font-bold shadow-lg transition" id="modal-confirm-btn">确定</button>
+        <div class="text-center">
+            <div class="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-500 text-xl">
+                <i class="fas fa-eraser"></i>
+            </div>
+            <h3 id="modal-title" class="text-lg font-bold text-slate-800 mb-2">提示</h3>
+            <p id="modal-text" class="text-sm text-slate-500 mb-6">内容...</p>
+            <div class="flex gap-3 justify-center">
+                <button class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-sm font-bold transition" onclick="closeModal()">取消</button>
+                <button class="px-5 py-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-sm font-bold shadow-lg transition" id="modal-confirm-btn">确定</button>
+            </div>
         </div>
     </div>
 </div>
@@ -158,13 +166,7 @@
             <div class="flex-1 overflow-y-auto custom-scroll px-4 pb-4">
                 <div class="text-[10px] font-bold text-slate-400 py-3 uppercase tracking-wider border-b border-slate-100 mb-2">近期咨询</div>
                 <div id="session-list-container">
-                    <div class="text-center py-12">
-                        <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-slate-300 mb-2 border border-slate-200">
-                            <i class="far fa-map"></i>
-                        </div>
-                        <p class="text-xs text-slate-400">暂无历史记录</p>
                     </div>
-                </div>
             </div>
 
             <div class="p-4 border-t border-slate-200">
@@ -173,6 +175,7 @@
                         {{ request.user.username|slice:":1"|upper }}
                     </div>
                     <div class="text-sm font-bold text-slate-600 truncate flex-1">{{ request.user.username }}</div>
+                    <i class="fas fa-cog text-slate-400 hover:text-blue-500 cursor-pointer transition-colors"></i>
                 </div>
             </div>
         </div>
@@ -242,44 +245,37 @@
 {% csrf_token %}
 {% endblock %}
 
+{% block extra_scripts %}
 <script>
-    // ==========================================
-    // 1. 配置与状态管理
-    // ==========================================
+    // --- 1. 配置与状态管理 ---
     const CONFIG = {
-        API_SESSIONS: '/ai/api/sessions/',     // 会话管理接口
-        API_UPLOAD: '/ai/api/career/upload/',  // [新增] 简历上传接口
-        SSE_URL: '/sse/notify/',               // SSE 流式接口
+        API_SESSIONS: '/ai/api/sessions/',     // 会话管理
+        API_UPLOAD: '/ai/api/career/upload/',  // 文件上传 (需后端支持)
+        SSE_URL: '/sse/notify/',               // 流式通知
+        SYSTEM_PROMPT: "你是一位资深的职业生涯规划师，擅长帮助用户分析职业路径、挖掘核心优势、制定转型或晋升计划。请基于用户的背景，提供客观、有洞察力且可执行的建议。使用结构化的表达方式（如SWOT分析、OKR计划等）。"
     };
 
     const STATE = {
         currentSessionId: null,
         evtSource: null,
         isGenerating: false,
-        currentUser: "{{ request.user.username }}",
         modalCallback: null
     };
 
-    // ==========================================
-    // 2. DOM 元素缓存
-    // ==========================================
     const DOM = {
         container: document.getElementById('chat-messages'),
         welcome: document.getElementById('welcome-screen'),
         form: document.getElementById('chat-form'),
         input: document.getElementById('user-input'),
         btn: document.getElementById('send-btn'),
-        fileInput: document.getElementById('resume-upload'), // [新增] 文件输入框
+        fileInput: document.getElementById('resume-upload'),
         sidebarList: document.getElementById('session-list-container'),
-        toastContainer: document.getElementById('toast-container'),
         modal: document.getElementById('custom-modal'),
-        modalTitle: document.querySelector('#custom-modal h3'), // 获取模态框标题
-        modalText: document.querySelector('#custom-modal p')    // 获取模态框内容
+        modalTitle: document.getElementById('modal-title'),
+        modalText: document.getElementById('modal-text')
     };
 
-    // ==========================================
-    // 3. 初始化与 SSE 连接
-    // ==========================================
+    // --- 2. 初始化 ---
     document.addEventListener('DOMContentLoaded', () => {
         loadSessionList();
         setupSSE();
@@ -289,7 +285,6 @@
         if (STATE.evtSource) return;
         STATE.evtSource = new EventSource(CONFIG.SSE_URL);
 
-        // 监听消息增量
         STATE.evtSource.addEventListener('messageDelta', (e) => {
             const data = JSON.parse(e.data);
             if (data.message_id && document.getElementById(`ai-bubble-${data.message_id}`)) {
@@ -297,14 +292,12 @@
             }
         });
 
-        // 监听消息完成
         STATE.evtSource.addEventListener('messageComplete', (e) => {
             const data = JSON.parse(e.data);
             finishAiBubble(data.message_id);
-            loadSessionList(); // 刷新侧边栏
+            loadSessionList();
         });
 
-        // 监听错误
         STATE.evtSource.addEventListener('messageError', (e) => {
             const data = JSON.parse(e.data);
             showToast(data.error || "生成出错", "error");
@@ -312,9 +305,7 @@
         });
     }
 
-    // ==========================================
-    // 4. API 基础函数
-    // ==========================================
+    // --- 3. API 基础 ---
     function getCookie(name) {
         let cookieValue = null;
         if (document.cookie && document.cookie !== '') {
@@ -331,10 +322,7 @@
     }
 
     async function apiCall(url, method = 'GET', body = null) {
-        const headers = {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken')
-        };
+        const headers = { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') };
         const options = { method, headers };
         if (body) options.body = JSON.stringify(body);
 
@@ -346,30 +334,21 @@
         return method === 'DELETE' ? null : res.json();
     }
 
-    // ==========================================
-    // 5. 会话核心逻辑
-    // ==========================================
-
-    // 加载会话列表
+    // --- 4. 会话管理 ---
     async function loadSessionList() {
         try {
-            // 这里可以添加 query param 如 ?type=career 区分业务
             const res = await apiCall(CONFIG.API_SESSIONS, 'GET');
             renderSidebarList(res.data);
-        } catch (e) {
-            console.error("加载列表失败", e);
-        }
+        } catch (e) { console.error(e); }
     }
 
-    // 创建新会话 (支持初始文本 或 初始文件)
     async function createAndStartSession(firstMessage, systemPrompt = "", file = null) {
         try {
             const payload = {
-                title: firstMessage.slice(0, 10) || "新职业规划",
-                provider: 'qwen', // 模型
-                type: 'career'    // 标记为生涯规划
+                title: firstMessage.slice(0, 10),
+                provider: 'qwen',
+                system_prompt: systemPrompt || CONFIG.SYSTEM_PROMPT
             };
-            if (systemPrompt) payload.system_prompt = systemPrompt;
 
             const session = await apiCall(CONFIG.API_SESSIONS, 'POST', payload);
             STATE.currentSessionId = session.id;
@@ -382,14 +361,12 @@
             } else {
                 await sendMessageToBackend(firstMessage);
             }
-
         } catch (e) {
             showToast(e.message, 'error');
             resetUIState();
         }
     }
 
-    // 加载已有会话
     async function loadSession(sessionId) {
         if (STATE.isGenerating) {
             showToast("请等待当前回复生成完毕", "warning");
@@ -402,14 +379,8 @@
 
             const data = await apiCall(`${CONFIG.API_SESSIONS}${sessionId}/messages/`);
             data.messages.forEach(msg => {
-                // 根据 role 渲染不同气泡
-                if (msg.role === 'user') {
-                    // TODO: 如果后端支持标记消息类型，这里可以判断是否渲染为文件气泡
-                    appendUserBubble(msg.content);
-                }
-                else if (msg.role === 'assistant') {
-                    appendAiBubble(msg.content, msg.id, true);
-                }
+                if (msg.role === 'user') appendUserBubble(msg.content);
+                else if (msg.role === 'assistant') appendAiBubble(msg.content, msg.id, true);
             });
             updateSidebarActiveState(sessionId);
         } catch (e) {
@@ -417,22 +388,21 @@
         }
     }
 
-    // ==========================================
-    // 6. 消息发送与文件上传
-    // ==========================================
-
-    // 处理文本发送
+    // --- 5. 消息与上传逻辑 ---
     async function handleChatSubmit(e) {
         e.preventDefault();
         const content = DOM.input.value.trim();
         if (!content || STATE.isGenerating) return;
 
-        // UI 响应
+        // 1. 立即清空并重置输入框
         DOM.input.value = '';
         DOM.input.style.height = 'auto';
         toggleInputState(false);
+
+        // 2. 上屏
         appendUserBubble(content);
 
+        // 3. 发送
         if (!STATE.currentSessionId) {
             await createAndStartSession(content);
         } else {
@@ -440,7 +410,6 @@
         }
     }
 
-    // 发送文本到后端
     async function sendMessageToBackend(content) {
         STATE.isGenerating = true;
         try {
@@ -453,7 +422,6 @@
                 { content: content }
             );
 
-            // 关联真实 ID
             const bubble = document.getElementById(tempUiId);
             if (bubble) {
                 bubble.id = `ai-bubble-${res.message_id}`;
@@ -468,50 +436,47 @@
         }
     }
 
-    // [新增] 监听文件选择
+    // 文件选择处理
     DOM.fileInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        // 重置 input 以便允许再次上传同一文件
-        DOM.fileInput.value = '';
+        DOM.fileInput.value = ''; // 重置 Input
 
-        // UI 立即反馈
-        DOM.input.value = ''; // 清空输入框
+        // 立即 UI 反馈
+        DOM.input.value = '';
         toggleInputState(false);
-        appendFileBubble(file); // 显示文件气泡
+        appendFileBubble(file);
 
         if (!STATE.currentSessionId) {
-            // 如果没有会话，创建新会话并上传
-            await createAndStartSession(`上传了简历: ${file.name}`, "", file);
+            // 新建会话并上传
+            await createAndStartSession(`[上传了文件] ${file.name}`, "", file);
         } else {
-            // 已有会话，直接上传
+            // 现有会话上传
             await uploadFileToSession(file);
         }
     });
 
-    // [新增] 上传文件逻辑
     async function uploadFileToSession(file) {
         STATE.isGenerating = true;
         const tempUiId = 'temp-ai-' + Date.now();
-        createPlaceholderAiBubble(tempUiId); // AI 显示 "正在分析..."
+        createPlaceholderAiBubble(tempUiId);
 
         try {
             const formData = new FormData();
             formData.append('file', file);
             formData.append('session_id', STATE.currentSessionId);
 
-            // Fetch 上传 (Content-Type 由浏览器自动设置)
             const response = await fetch(CONFIG.API_UPLOAD, {
                 method: 'POST',
                 headers: { 'X-CSRFToken': getCookie('csrftoken') },
                 body: formData
             });
 
-            if (!response.ok) throw new Error("文件解析失败");
+            if (!response.ok) throw new Error("文件上传/解析失败");
 
+            // 假设后端返回 { message_id: ... } 并触发流式
             const res = await response.json();
-            // 假设后端返回 { message_id: ... } 并触发 SSE 分析流
 
             const bubble = document.getElementById(tempUiId);
             if (bubble) {
@@ -520,49 +485,44 @@
                 if(contentDiv) contentDiv.id = `ai-content-${res.message_id}`;
             }
         } catch (error) {
-            showToast("上传失败: " + error.message, 'error');
+            showToast(error.message, 'error');
             document.getElementById(tempUiId)?.remove();
             STATE.isGenerating = false;
             toggleInputState(true);
         }
     }
 
-    // ==========================================
-    // 7. UI 渲染 (适配 Blue 主题)
-    // ==========================================
-
-    // 渲染用户文本气泡
+    // --- 6. UI 渲染 ---
     function appendUserBubble(text) {
         const div = document.createElement('div');
-        div.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto opacity-0 translate-y-4 animate-slide-in';
+        div.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto animate-slide-in';
         div.innerHTML = `
-            <div class="w-9 h-9 rounded-full bg-slate-800 flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-md border border-slate-700">
+            <div class="w-9 h-9 rounded-full bg-slate-800 flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-md">
                 <i class="fas fa-user text-xs"></i>
             </div>
             <div class="flex-1 flex justify-end">
-                <div class="msg-bubble msg-user whitespace-pre-wrap shadow-md shadow-blue-900/20 text-white">${text.replace(/</g, "&lt;")}</div>
+                <div class="msg-bubble msg-user whitespace-pre-wrap shadow-md">${text.replace(/</g, "&lt;")}</div>
             </div>
         `;
         DOM.container.appendChild(div);
         scrollToBottom();
     }
 
-    // [新增] 渲染文件气泡
     function appendFileBubble(file) {
         const div = document.createElement('div');
-        div.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto opacity-0 translate-y-4 animate-slide-in';
+        div.className = 'flex gap-4 flex-row-reverse w-full max-w-4xl mx-auto animate-slide-in';
         div.innerHTML = `
-            <div class="w-9 h-9 rounded-full bg-slate-800 flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-md border border-slate-700">
+            <div class="w-9 h-9 rounded-full bg-slate-800 flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-md">
                 <i class="fas fa-user text-xs"></i>
             </div>
             <div class="flex-1 flex justify-end">
-                <div class="msg-bubble msg-user shadow-md shadow-blue-900/20 flex items-center gap-3 pr-6 text-white">
-                    <div class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-xl">
+                <div class="msg-bubble msg-user shadow-md flex items-center gap-3 pr-6 text-white">
+                    <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center text-xl">
                         <i class="far fa-file-alt"></i>
                     </div>
                     <div>
                         <div class="font-bold text-sm truncate max-w-[200px]">${file.name}</div>
-                        <div class="text-xs opacity-70">简历/背景 · ${(file.size/1024).toFixed(1)} KB</div>
+                        <div class="text-xs opacity-80">${(file.size/1024).toFixed(1)} KB</div>
                     </div>
                 </div>
             </div>
@@ -572,7 +532,6 @@
         scrollToBottom();
     }
 
-    // AI 加载占位符
     function createPlaceholderAiBubble(tempId) {
         const div = document.createElement('div');
         div.id = tempId;
@@ -597,8 +556,7 @@
         scrollToBottom();
     }
 
-    // AI 正式气泡
-    function appendAiBubble(content, msgId, isHistory = false) {
+    function appendAiBubble(content, msgId) {
         const div = document.createElement('div');
         div.className = 'flex gap-4 w-full max-w-4xl mx-auto';
         div.innerHTML = `
@@ -612,55 +570,39 @@
             </div>
         `;
         DOM.container.appendChild(div);
-
         const contentDiv = div.querySelector('.markdown-body');
         contentDiv.innerHTML = marked.parse(content || '');
         contentDiv.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
         scrollToBottom();
     }
 
-    // SSE 更新内容
     function updateAiBubble(msgId, delta) {
         const contentDiv = document.getElementById(`ai-content-${msgId}`);
         if (!contentDiv) return;
-
         if (!contentDiv.dataset.raw) contentDiv.dataset.raw = "";
         contentDiv.dataset.raw += delta;
-
         contentDiv.innerHTML = marked.parse(contentDiv.dataset.raw) + '<span class="cursor"></span>';
-        contentDiv.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
         scrollToBottom();
     }
 
-    // 结束生成
-    function finishAiBubble(msgId, isError=false) {
+    function finishAiBubble(msgId) {
         const contentDiv = document.getElementById(`ai-content-${msgId}`);
         if (contentDiv) {
             const cursor = contentDiv.querySelector('.cursor');
             if(cursor) cursor.remove();
-            if (contentDiv.dataset.raw) {
-                contentDiv.innerHTML = marked.parse(contentDiv.dataset.raw);
-                contentDiv.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
-            }
+            contentDiv.innerHTML = marked.parse(contentDiv.dataset.raw || contentDiv.innerText);
+            contentDiv.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
         }
         STATE.isGenerating = false;
         toggleInputState(true);
         scrollToBottom();
     }
 
-    // 侧边栏列表 (配色微调为 Blue)
     function renderSidebarList(sessions) {
         const container = DOM.sidebarList;
         container.innerHTML = '';
-
         if (sessions.length === 0) {
-            container.innerHTML = `
-                <div class="text-center py-12">
-                    <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-slate-300 mb-2 border border-slate-200">
-                        <i class="far fa-map"></i>
-                    </div>
-                    <p class="text-xs text-slate-400">暂无历史记录</p>
-                </div>`;
+            container.innerHTML = `<div class="text-center py-12"><div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-slate-300 mb-2 border border-slate-200"><i class="far fa-map"></i></div><p class="text-xs text-slate-400">暂无记录</p></div>`;
             return;
         }
 
@@ -682,21 +624,27 @@
         });
     }
 
-    // ==========================================
-    // 8. 辅助与交互
-    // ==========================================
+    // --- 7. 辅助与交互 ---
 
-    function scrollToBottom() {
-        // 利用 CSS ::after 撑开的高度，这里直接滚到底即可
-        requestAnimationFrame(() => {
-            DOM.container.scrollTop = DOM.container.scrollHeight;
-        });
-    }
+    // Prompt 卡片点击 (修复：立即清空)
+    window.usePrompt = function(text, systemPrompt = "") {
+        DOM.input.value = ''; // 立即清空
+        DOM.input.style.height = 'auto';
+        toggleInputState(false);
+
+        appendUserBubble(text);
+
+        if (!STATE.currentSessionId) {
+             createAndStartSession(text, systemPrompt);
+        } else {
+             sendMessageToBackend(text);
+        }
+    };
 
     function toggleInputState(enabled) {
         if (enabled) {
             DOM.btn.removeAttribute('disabled');
-            DOM.btn.classList.replace('bg-slate-200', 'bg-slate-900'); // 适配页面风格
+            DOM.btn.classList.replace('bg-slate-200', 'bg-slate-900');
             DOM.input.focus();
         } else {
             DOM.btn.setAttribute('disabled', 'true');
@@ -704,149 +652,56 @@
         }
     }
 
-    function activateChatUI() {
-        DOM.welcome.classList.add('hidden');
-        DOM.container.classList.remove('hidden');
-    }
+    function activateChatUI() { DOM.welcome.classList.add('hidden'); DOM.container.classList.remove('hidden'); }
+    function resetUIState() { DOM.welcome.classList.remove('hidden'); DOM.container.classList.add('hidden'); STATE.currentSessionId = null; STATE.isGenerating = false; }
+    function updateSidebarActiveState(id) { loadSessionList(); }
+    function scrollToBottom() { requestAnimationFrame(() => DOM.container.scrollTop = DOM.container.scrollHeight); }
 
-    function resetUIState() {
-        DOM.welcome.classList.remove('hidden');
-        DOM.container.classList.add('hidden');
-        STATE.currentSessionId = null;
-        STATE.isGenerating = false;
-    }
-
-    function updateSidebarActiveState(id) {
-        loadSessionList();
-    }
-
-    // ==========================================
-    // 9. Modal, Toast & Prompt
-    // ==========================================
-
-    // 模态框逻辑
+    // Modal & Toast
     function showModal(title, text, onConfirm) {
-        // 动态设置标题和内容
-        if (DOM.modalTitle) DOM.modalTitle.innerText = title;
-        if (DOM.modalText) DOM.modalText.innerText = text;
-
+        DOM.modalTitle.innerText = title;
+        DOM.modalText.innerText = text;
         STATE.modalCallback = onConfirm;
         DOM.modal.classList.add('active');
     }
+    window.closeModal = function() { DOM.modal.classList.remove('active'); STATE.modalCallback = null; }
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => { if (STATE.modalCallback) STATE.modalCallback(); closeModal(); });
 
-    window.closeModal = function() {
-        DOM.modal.classList.remove('active');
-        STATE.modalCallback = null;
-    }
-
-    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
-        if (STATE.modalCallback) STATE.modalCallback();
-        closeModal();
-    });
-
-    // Toast 逻辑
-    window.showToast = function(msg, type='success') {
-        const container = DOM.toastContainer;
-        const el = document.createElement('div');
-        let iconHtml = '', colorClass = '';
-
-        if (type === 'success') {
-            iconHtml = '<i class="fas fa-check-circle"></i>';
-            colorClass = 'toast-success';
-        } else if (type === 'warning') {
-            iconHtml = '<i class="fas fa-exclamation-triangle"></i>';
-            colorClass = 'toast-warning';
-        } else if (type === 'error') {
-            iconHtml = '<i class="fas fa-exclamation-circle"></i>';
-            colorClass = 'toast-error';
-        } else {
-            iconHtml = '<i class="fas fa-info-circle"></i>';
-            colorClass = 'toast-info';
-        }
-
-        el.className = `toast-item ${colorClass}`;
-        el.innerHTML = `<span class="toast-icon text-lg">${iconHtml}</span> <span class="toast-text">${msg}</span>`;
-
-        if (container.firstChild) container.insertBefore(el, container.firstChild);
-        else container.appendChild(el);
-
-        requestAnimationFrame(() => el.classList.add('show'));
-
-        setTimeout(() => {
-            el.classList.remove('show');
-            el.addEventListener('transitionend', () => el.remove(), { once: true });
-        }, 3000);
-    }
-
-    // Prompt 卡片点击 (适配)
-    window.usePrompt = function(text, systemPrompt = "") {
-        DOM.input.value = text;
-        DOM.input.style.height = 'auto';
-        DOM.input.style.height = DOM.input.scrollHeight + 'px';
-        toggleInputState(true);
-
-        // 规划场景通常点击后让用户确认一下再发，或者直接发均可
-        // 这里模拟如果没有会话直接开始
-        if (!STATE.currentSessionId) {
-             DOM.input.value = '';
-             appendUserBubble(text);
-             createAndStartSession(text, systemPrompt);
-        }
-    };
-
-    // 新建规划
     window.confirmResetChat = function() {
-        if (!STATE.currentSessionId) {
-            resetChatAction();
-            return;
-        }
-        showModal('开启新规划', '确定要开启新的职业规划会话吗？当前记录将被清除。', () => {
-             resetChatAction();
-        });
+        if (!STATE.currentSessionId) { resetChatAction(); return; }
+        showModal('开启新规划', '确定要开启新会话吗？', () => resetChatAction());
     }
+    function resetChatAction() { STATE.currentSessionId = null; DOM.container.innerHTML = ''; resetUIState(); loadSessionList(); }
 
-    function resetChatAction() {
-        STATE.currentSessionId = null;
-        DOM.container.innerHTML = '';
-        resetUIState();
-        loadSessionList();
-    }
-
-    // 删除会话
     window.deleteSession = function(e, id) {
         e.stopPropagation();
-        showModal('删除记录', '确定要删除这条规划记录吗？', async () => {
-            try {
-                await apiCall(`${CONFIG.API_SESSIONS}${id}/messages/`, 'DELETE');
-                if (STATE.currentSessionId === id) resetChatAction();
-                else loadSessionList();
-                showToast("记录已删除");
-            } catch(err) {
-                showToast("删除失败", "error");
-            }
+        showModal('删除记录', '确定删除吗？', async () => {
+            try { await apiCall(`${CONFIG.API_SESSIONS}${id}/messages/`, 'DELETE'); if (STATE.currentSessionId === id) resetChatAction(); else loadSessionList(); showToast("已删除"); } catch(e) { showToast("删除失败", "error"); }
         });
     }
 
-    // 输入框自适应
     DOM.input.addEventListener('input', function() {
-        this.style.height = 'auto';
-        this.style.height = (this.scrollHeight) + 'px';
-        if (this.value.trim().length > 0 && !STATE.isGenerating) {
-            toggleInputState(true);
-        } else {
-            DOM.btn.setAttribute('disabled', 'true');
-            DOM.btn.classList.replace('bg-slate-900', 'bg-slate-200');
-        }
+        this.style.height = 'auto'; this.style.height = (this.scrollHeight) + 'px';
+        if (this.value.trim().length > 0 && !STATE.isGenerating) toggleInputState(true);
+        else { DOM.btn.setAttribute('disabled', 'true'); DOM.btn.classList.replace('bg-slate-900', 'bg-slate-200'); }
     });
 
-    // 回车发送
-    DOM.input.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            if (!DOM.btn.disabled) DOM.form.dispatchEvent(new Event('submit'));
-        }
-    });
-
+    DOM.input.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!DOM.btn.disabled) DOM.form.dispatchEvent(new Event('submit')); } });
     DOM.form.addEventListener('submit', handleChatSubmit);
 
+    window.showToast = function(msg, type='success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        let iconHtml = '', colorClass = '';
+        if (type === 'success') { iconHtml = '<i class="fas fa-check-circle"></i>'; colorClass = 'toast-success'; }
+        else if (type === 'warning') { iconHtml = '<i class="fas fa-exclamation-triangle"></i>'; colorClass = 'toast-warning'; }
+        else if (type === 'error') { iconHtml = '<i class="fas fa-times-circle"></i>'; colorClass = 'toast-error'; }
+        else { iconHtml = '<i class="fas fa-info-circle"></i>'; colorClass = 'toast-info'; }
+        el.className = `toast-item ${colorClass}`;
+        el.innerHTML = `<span class="toast-icon text-lg">${iconHtml}</span> <span class="toast-text">${msg}</span>`;
+        container.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3000);
+    }
 </script>
+{% endblock %}

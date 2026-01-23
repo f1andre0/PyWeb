@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'owntracks',
     'article',
     'oauth',
+    'chat',
     'comments',
     'job_mongo',
     'compressor',  # 静态收集器

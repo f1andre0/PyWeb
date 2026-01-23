@@ -1,0 +1,185 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}AI职造师 | 个人中心{% endblock %}
+
+{% block page_title %}个人资料设置{% endblock %}
+
+{% block main-content %}
+<div class="relative w-full h-full flex flex-col items-center justify-start overflow-y-auto custom-scrollbar py-6">
+
+    <div class="fixed top-20 left-10 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob -z-10"></div>
+    <div class="fixed bottom-10 right-10 w-72 h-72 bg-brand-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000 -z-10"></div>
+
+    <div class="w-full max-w-5xl px-4">
+        
+        <div class="mb-8 flex items-end justify-between">
+            <div>
+                <h2 class="text-3xl font-extrabold text-slate-800 tracking-tight">个人资料</h2>
+                <p class="text-slate-500 mt-2">管理您的头像、昵称及公开展示信息</p>
+            </div>
+            <div class="hidden md:block text-right">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">User ID</span>
+                <p class="font-mono text-slate-600">#{{ request.user.id }}</p>
+            </div>
+        </div>
+
+        <div class="bg-white/80 backdrop-blur-xl border border-white/60 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
+            
+            <div class="w-full md:w-1/3 bg-gradient-to-br from-slate-50 to-slate-100 border-r border-slate-100 p-8 flex flex-col items-center text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-500 to-purple-500"></div>
+                
+                <div class="mt-8 mb-6 relative group cursor-pointer" onclick="document.getElementById('avatarInput').click()">
+                    <div class="w-32 h-32 rounded-full p-1 bg-white shadow-xl ring-4 ring-slate-50 group-hover:ring-brand-100 transition-all duration-300 relative overflow-hidden">
+                        {% if user.avatar %}
+        <img id="avatarPreview" src="{{ user.avatar }}" class="w-full h-full rounded-full object-cover">
+    {% else %}
+        <img id="avatarPreview" src="{% static 'picture/user.png' %}" class="w-full h-full rounded-full object-cover">
+    {% endif %}
+                        <div class="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-full backdrop-blur-sm">
+                            <i class="fas fa-camera text-white text-xl mb-1"></i>
+                            <span class="text-[10px] text-white font-bold uppercase tracking-wide">更换头像</span>
+                        </div>
+                    </div>
+
+                    <div class="absolute bottom-2 right-2 w-6 h-6 bg-green-500 border-4 border-white rounded-full" title="在线"></div>
+                </div>
+
+                <input type="file" id="avatarInput" accept="image/*" class="hidden" onchange="previewImage(this)">
+
+                <h3 class="text-xl font-bold text-slate-800">{{ user.nickname|default:user.username }}</h3>
+                <p class="text-slate-500 text-sm mb-6">{{ user.currentTitle|default:"暂无职位信息" }}</p>
+
+                <div class="w-full space-y-3">
+                    <button onclick="document.getElementById('avatarInput').click()"
+                            class="w-full py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:border-brand-500 hover:text-brand-600 hover:bg-white transition-all shadow-sm">
+                        上传新图片
+                    </button>
+                    <p class="text-xs text-slate-400">支持 JPG, PNG, GIF (最大 2MB)</p>
+                </div>
+            </div>
+
+            <div class="w-full md:w-2/3 p-8 md:p-10 bg-white/50">
+                <form id="infoForm" onsubmit="event.preventDefault(); saveUserInfo();">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                        <div class="col-span-1">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">昵称 / 姓名</label>
+                            <input type="text" id="full_name" value="{{ user.nickname|default:'' }}"
+                                   class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all outline-none font-medium text-slate-700">
+                        </div>
+
+                        <div class="col-span-1">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">当前职位</label>
+                            <input type="text" id="current_title" value="{{ user.currentTitle|default:'' }}"
+                                   class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all outline-none text-slate-700">
+                        </div>
+
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">绑定邮箱</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-3.5 text-slate-400"><i class="far fa-envelope"></i></span>
+                                <input type="email" id="email" value="{{ user.email }}" disabled
+                                       class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-500 cursor-not-allowed">
+                                <span class="absolute right-4 top-3.5 text-xs text-green-600 font-bold bg-green-50 px-2 py-0.5 rounded-full border border-green-200">已验证</span>
+                            </div>
+                        </div>
+
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">个人简介</label>
+                            <textarea id="bio" rows="4"
+                                      class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all outline-none text-slate-700 resize-none"
+                                      placeholder="简单介绍一下你自己...">{{ user.description|default:'' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 flex items-center justify-end gap-4 border-t border-slate-100 pt-6">
+                        <button type="button" onclick="window.history.back()" class="px-6 py-2.5 rounded-xl text-slate-500 font-bold hover:bg-slate-100 transition-colors text-sm">
+                            取消
+                        </button>
+                        <button type="submit" id="saveBtn"
+                                class="px-8 py-3 rounded-xl bg-slate-900 text-white font-bold shadow-lg shadow-slate-300 hover:bg-brand-600 hover:shadow-brand-500/30 hover:-translate-y-0.5 transition-all duration-300 text-sm flex items-center gap-2">
+                            <span>保存更改</span>
+                            <i class="fas fa-check"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // 头像本地预览 (零延迟体验)
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // 更新图片 src
+                document.getElementById('avatarPreview').src = e.target.result;
+                // 更新侧边栏小头像 (如果有)
+                {% comment %}const sidebarAvatar = document.querySelector('#cs-sidebar img'); {% endcomment %}
+                if(sidebarAvatar) sidebarAvatar.src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // 提交表单 (包含文件上传)
+    async function saveUserInfo() {
+        const btn = document.getElementById('saveBtn');
+        const originalText = btn.innerHTML;
+        
+        // UI Loading 态
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> 保存中...';
+        btn.classList.add('opacity-75');
+
+        // 构建 FormData (处理图片+文本)
+        const formData = new FormData();
+        const avatarInput = document.getElementById('avatarInput');
+        
+        if(avatarInput.files[0]) {
+            formData.append('avatar', avatarInput.files[0]);
+        }
+        formData.append('full_name', document.getElementById('full_name').value);
+        formData.append('current_title', document.getElementById('current_title').value);
+        formData.append('description', document.getElementById('bio').value);
+
+        try {
+            const response = await fetch('/api/user/info/update/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                    // 注意：上传文件时不要手动设置 Content-Type，浏览器会自动设置 boundary
+                },
+                body: formData
+            });
+
+            const res = await response.json();
+
+            if (res.status === 'success') {
+                Swal.fire({
+                    icon: 'success',
+                    title: '保存成功',
+                    text: '您的个人资料已更新',
+                    timer: 1500,
+                    showConfirmButton: false,
+                    backdrop: `rgba(0,0,0,0.1)`
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: '保存失败', text: res.message });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: '网络错误', text: '请检查连接' });
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            btn.classList.remove('opacity-75');
+        }
+    }
+</script>
+{% endblock %}

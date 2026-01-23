@@ -67,6 +67,8 @@ urlpatterns = [
         form_class=SafeSearchForm  # 告诉 Haystack 使用你的安全表单
     ), name='haystack_search'),
 
+    path('chat/',include('chat.urls',namespace='chat')),
+
     # path('esearch/', elasticSearch, name='elasticsearch'),
 
     # path('esuggest/', article_suggest, name='article_suggest'),

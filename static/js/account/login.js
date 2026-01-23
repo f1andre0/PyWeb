@@ -65,7 +65,7 @@ function getCookie(name) {
 
 // ---------------- [核心修改] 登录成功/跳转动画 ----------------
 // 新增 title 和 subtitle 参数，方便第三方登录时复用动画但修改文字
-function showWelcomeAnimation(redirectUrl = '/', title = '登录成功', subtitle = '欢迎回来，正在进入系统...') {
+function showWelcomeAnimation(redirectUrl = '/interface/', title = '登录成功', subtitle = '欢迎回来，正在进入系统...') {
     console.log('播放动画 -> 跳转:', redirectUrl);
     $('#welcome-animation').remove();
 
@@ -271,11 +271,11 @@ $(document).ready(function () {
         });
     });
 
-    // 4. 【核心修改】第三方登录逻辑
+    // 4. 第三方登录逻辑
     $('.social-btn').on('click', function () {
         var btn = $(this);
         var type = btn.data('type'); // qq 或 github
-        var next = '/interface'; // 登录成功后的跳转地址
+        var next = '/interface/'; // 登录成功后的跳转地址
 
         // 视觉反馈
         btn.css('transform', 'scale(0.95)');
