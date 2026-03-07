@@ -1,0 +1,406 @@
+{% extends 'interfaces/interface_base.html' %} 
+{% load static %}
+
+{% block title %}课程管理 | AI职造师{% endblock %}
+
+{% block page_title %}课程管理{% endblock %}
+
+{% block main-content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in-up">
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                <i class="fas fa-book-open text-lg"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">课程管理</h2>
+                <div class="text-xs text-slate-500 mt-0.5" id="total-count-badge">
+                    正在加载...
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <form id="search-form" class="relative w-full sm:w-72">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                    <i class="fas fa-search text-slate-400"></i>
+                </div>
+                <input type="text" id="searchInput" name="search" placeholder="搜索课程名称..."
+                       class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm placeholder-slate-400">
+            </form>
+
+            <button onclick="openCourseModal()" class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20 font-medium text-sm whitespace-nowrap">
+                <i class="fas fa-plus"></i>
+                <span>新建课程</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto min-h-[400px]">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3.5 font-medium">课程信息</th>
+                        <th class="px-6 py-3.5 font-medium text-center">状态</th>
+                        <th class="px-6 py-3.5 font-medium text-slate-400">创建时间</th>
+                        <th class="px-6 py-3.5 font-medium text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600" id="course-table-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="pagination-container">
+            <span class="text-sm text-slate-500">
+                第 <span class="font-medium text-slate-800" id="current-page-num">1</span> 页，共 <span id="total-pages-num">1</span> 页
+            </span>
+            <div class="flex items-center gap-2" id="pagination-buttons">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="course-modal" class="fixed inset-0 z-[3000] hidden items-center justify-center p-4 sm:p-0">
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeCourseModal()"></div>
+
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg relative z-10 transform transition-all duration-300 scale-95 opacity-0 overflow-hidden flex flex-col max-h-[90vh]" id="modal-content">
+
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded bg-blue-100 text-blue-600 flex items-center justify-center text-xs">
+                    <i class="fas fa-edit" id="modal-icon"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800" id="modal-title">新建课程</h3>
+            </div>
+            <button type="button" onclick="closeCourseModal()" class="text-slate-400 hover:text-slate-600 transition-colors w-6 h-6 flex items-center justify-center rounded hover:bg-slate-200">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="courseForm" class="flex flex-col overflow-hidden">
+            <div class="p-6 space-y-6 overflow-y-auto custom-scrollbar">
+                <input type="hidden" id="courseId" name="courseId">
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">课程名称 <span class="text-red-500">*</span></label>
+                    <input type="text" id="courseName" name="courseName" required
+                           class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder-slate-300"
+                           placeholder="请输入课程名称（如：Python Web开发）">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">课程状态</label>
+                    <select id="status" name="status" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all">
+                        <option value="1" selected>🟢 正在授课</option>
+                        <option value="0">⚪ 已经结课</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 shrink-0">
+                <button type="button" onclick="closeCourseModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm transition-colors shadow-sm">
+                    取消
+                </button>
+                <button type="submit" class="px-6 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-bold text-sm transition-colors shadow-sm">
+                    确认保存
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // ================= SweetAlert2 配置 =================
+    const tailwindSwal = Swal.mixin({
+        buttonsStyling: false,
+        customClass: {
+            popup: 'rounded-xl shadow-2xl border border-slate-100 p-2 relative z-[10000]',
+            title: 'text-lg font-bold text-slate-800 pt-4',
+            htmlContainer: 'text-sm text-slate-500',
+            confirmButton: 'bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            cancelButton: 'bg-white border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            actions: 'mt-5 mb-2'
+        }
+    });
+
+    let currentPage = 1;
+    const pageSize = 10;
+    let currentSearchKeyword = '';
+
+    // ================= 数据加载逻辑 =================
+    function fetchCourseData(page = 1) {
+        currentPage = page;
+        const tbody = $('#course-table-body');
+
+        // 显示加载动画
+        tbody.html(`<tr><td colspan="4" class="py-20 text-center text-slate-400"><i class="fas fa-spinner fa-spin text-2xl mb-3 text-blue-500"></i><p class="text-sm">正在同步课程数据...</p></td></tr>`);
+
+        $.ajax({
+            url: '/lixiaoyue/api/courseGet/',
+            type: 'GET',
+            data: {
+                page: currentPage,
+                size: pageSize,
+                search: currentSearchKeyword
+            },
+            // 【核心修复 1】：拦截原始字符串，将超过15位的雪花ID包裹上双引号强制转为字符串，防止JS自动解析时精度丢失
+            dataFilter: function(data) {
+                return data.replace(/:\s*(\d{16,})/g, ':"$1"');
+            },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    if (!res.data || !res.data.records || res.data.records.length === 0) {
+                        tbody.html(`<tr><td colspan="4" class="py-20 text-center text-slate-400">当前没有课程数据</td></tr>`);
+                        $('#pagination-container').addClass('hidden');
+                        $('#total-count-badge').text('共 0 门课程');
+                    } else {
+                        renderTable(res.data);
+                        renderPagination(res.data);
+                    }
+                } else {
+                    tbody.html(`<tr><td colspan="4" class="py-20 text-center text-red-500">数据加载失败: ${res.msg || '未知错误'}</td></tr>`);
+                    $('#total-count-badge').text('加载失败');
+                }
+            },
+            error: function(xhr) {
+                // 【智能纠错】：拦截被误判的 HTTP 400
+                if (xhr && xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                    if (!xhr.responseJSON.data || !xhr.responseJSON.data.records || xhr.responseJSON.data.records.length === 0) {
+                        tbody.html(`<tr><td colspan="4" class="py-20 text-center text-slate-400">当前没有课程数据</td></tr>`);
+                        $('#pagination-container').addClass('hidden');
+                        $('#total-count-badge').text('共 0 门课程');
+                    } else {
+                        renderTable(xhr.responseJSON.data);
+                        renderPagination(xhr.responseJSON.data);
+                    }
+                    return;
+                }
+
+                let errorMsg = '网络异常，无法连接到服务器获取课程数据。';
+                if (xhr && xhr.responseJSON && xhr.responseJSON.msg) {
+                    errorMsg = xhr.responseJSON.msg;
+                }
+                tbody.html(`<tr><td colspan="4" class="py-20 text-center text-red-500">${errorMsg}</td></tr>`);
+                $('#total-count-badge').text('加载失败');
+            }
+        });
+    }
+
+    // ================= 表格渲染 =================
+    function renderTable(data) {
+        const tbody = $('#course-table-body');
+        $('#total-count-badge').text(`共 ${data.total || 0} 门课程`);
+
+        let html = '';
+        data.records.forEach(item => {
+            const statusTag = item.status === 1 || item.status === '1'
+                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-green-200 bg-green-50 text-green-600 text-xs font-medium">授课中</span>`
+                : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-500 text-xs font-medium">已结课</span>`;
+
+            const itemJson = encodeURIComponent(JSON.stringify(item));
+
+            // 【核心修复】：时间字段改为 gmtCreate；ID传递加上单引号
+            html += `
+            <tr class="hover:bg-slate-50/80 transition-colors">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0"><i class="fas fa-book text-xs"></i></div>
+                        <div>
+                            <div class="font-bold text-slate-800">${item.courseName}</div>
+                            <div class="text-xs text-slate-400 font-mono mt-0.5">ID: ${item.id}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-center">${statusTag}</td>
+                <td class="px-6 py-4 text-xs text-slate-400">${item.gmtCreate || '-'}</td>
+                <td class="px-6 py-4 text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        <button onclick="openCourseModal('${itemJson}')" class="w-8 h-8 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white transition-colors flex items-center justify-center" title="编辑"><i class="fas fa-pen text-xs"></i></button>
+                        <button onclick="deleteCourse('${item.id}', '${item.courseName}')" class="w-8 h-8 rounded-lg text-red-500 bg-red-50 hover:bg-red-500 hover:text-white transition-colors flex items-center justify-center" title="删除"><i class="fas fa-trash text-xs"></i></button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+
+    // ================= 分页渲染 =================
+    function renderPagination(data) {
+        const container = $('#pagination-container');
+
+        // 容错：如果后端没传 pages，前端手动计算
+        const totalPages = data.pages || Math.ceil((data.total || 0) / (data.size || 10));
+
+        if (totalPages <= 1) {
+            container.addClass('hidden');
+            return;
+        }
+
+        container.removeClass('hidden');
+        $('#current-page-num').text(data.current);
+        $('#total-pages-num').text(totalPages);
+
+        $('#pagination-buttons').html(`
+            <button onclick="fetchCourseData(${data.current - 1})" ${data.current <= 1 ? 'disabled' : ''} class="px-3 py-1.5 border rounded-lg hover:bg-slate-50 disabled:opacity-50 text-sm transition-colors">上一页</button>
+            <button onclick="fetchCourseData(${data.current + 1})" ${data.current >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 border rounded-lg hover:bg-slate-50 disabled:opacity-50 text-sm transition-colors">下一页</button>
+        `);
+    }
+
+    // ================= 搜索逻辑 =================
+    $('#search-form').on('submit', e => {
+        e.preventDefault();
+        currentSearchKeyword = $('#searchInput').val().trim();
+        fetchCourseData(1);
+    });
+
+    // ================= 模态框交互 =================
+    function openCourseModal(itemJson = null) {
+        const form = $('#courseForm')[0];
+        form.reset();
+
+        if (itemJson) {
+            const item = JSON.parse(decodeURIComponent(itemJson));
+            $('#courseId').val(item.id);
+            $('#courseName').val(item.courseName);
+            $('#status').val(item.status);
+
+            $('#modal-title').text('编辑课程信息');
+            $('#modal-icon').removeClass('fa-plus').addClass('fa-edit');
+        } else {
+            $('#courseId').val('');
+            $('#modal-title').text('开设新课程');
+            $('#modal-icon').removeClass('fa-edit').addClass('fa-plus');
+        }
+
+        $('#course-modal').removeClass('hidden').addClass('flex');
+        setTimeout(() => { $('#modal-content').removeClass('scale-95 opacity-0').addClass('scale-100 opacity-100'); }, 10);
+    }
+
+    function closeCourseModal() {
+        $('#modal-content').removeClass('scale-100 opacity-100').addClass('scale-95 opacity-0');
+        setTimeout(() => { $('#course-modal').addClass('hidden').removeClass('flex'); }, 300);
+    }
+
+    // ================= 提交创建/编辑 =================
+    $('#courseForm').on('submit', function(e) {
+        e.preventDefault();
+        const isEdit = $('#courseId').val() !== '';
+
+        const payload = {
+            courseName: $('#courseName').val(),
+            status: parseInt($('#status').val())
+        };
+
+        if (isEdit) {
+            // 保留字符串格式防止精度丢失
+            payload.id = $('#courseId').val();
+        }
+
+        closeCourseModal();
+        tailwindSwal.fire({ title: '处理中...', showConfirmButton: false, didOpen: () => { Swal.showLoading(); }});
+
+        // 统一发往创建(修改)接口
+        $.ajax({
+            url: isEdit ? '/lixiaoyue/api/courseUpdate/' : '/lixiaoyue/api/courseCreate/',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            data: JSON.stringify(payload),
+            success: function(res) {
+                if(res.code === 0 || res.code === 200 || res.status === 'success') {
+                    tailwindSwal.fire({ icon: 'success', title: '操作成功', timer: 1500, showConfirmButton: false })
+                    .then(() => {
+                        fetchCourseData(isEdit ? currentPage : 1);
+                    });
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '操作失败', text: res.msg || '未知错误' });
+                }
+            },
+            error: function(xhr) {
+                if (xhr && xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                    tailwindSwal.fire({ icon: 'success', title: '操作成功', timer: 1500, showConfirmButton: false })
+                    .then(() => { fetchCourseData(isEdit ? currentPage : 1); });
+                    return;
+                }
+                tailwindSwal.fire({ icon: 'error', title: '网络异常', text: '无法连接到服务器提交数据。' });
+            }
+        });
+    });
+
+    // ================= 删除逻辑 =================
+    function deleteCourse(id, name) {
+        tailwindSwal.fire({
+            icon: 'warning',
+            title: '删除确认',
+            text: `确定要永久删除课程《${name}》吗？此操作无法撤销。`,
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            confirmButtonText: '确定删除',
+            cancelButtonText: '取消'
+        }).then(result => {
+            if (result.isConfirmed) {
+                tailwindSwal.fire({ title: '删除中...', showConfirmButton: false, didOpen: () => { Swal.showLoading(); }});
+
+                $.ajax({
+                    url: '/lixiaoyue/api/courseDelete/',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    data: JSON.stringify({ id: id }),
+                    success: function(res) {
+                        if(res.code === 0 || res.code === 200 || res.status === 'success') {
+                            tailwindSwal.fire({ icon: 'success', title: '删除成功', timer: 1500, showConfirmButton: false })
+                            .then(() => fetchCourseData(currentPage));
+                        } else {
+                            tailwindSwal.fire({ icon: 'error', title: '删除失败', text: res.msg || '未知错误' });
+                        }
+                    },
+                    error: function(xhr) {
+                        if (xhr && xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                            tailwindSwal.fire({ icon: 'success', title: '删除成功', timer: 1500, showConfirmButton: false })
+                            .then(() => fetchCourseData(currentPage));
+                            return;
+                        }
+                        tailwindSwal.fire({ icon: 'error', title: '网络异常', text: '删除请求失败。' });
+                    }
+                });
+            }
+        });
+    }
+
+    // 页面加载完毕后立即请求第一页数据
+    $(document).ready(() => fetchCourseData(1));
+</script>
+
+<style>
+    /* 强制 SweetAlert2 居中 */
+    .swal2-container {
+        z-index: 10000 !important;
+        display: grid !important;
+        place-items: center !important;
+    }
+    .swal2-popup {
+        font-family: inherit !important;
+        margin: 0 auto !important;
+    }
+
+    /* 修复 Tailwind 默认样式导致 SweetAlert2 动画图标变形的问题 */
+    .swal2-icon, .swal2-icon * { box-sizing: content-box !important; }
+    .swal2-icon::before, .swal2-icon::after { box-sizing: content-box !important; }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.4s ease-out forwards; }
+</style>
+{% endblock %}

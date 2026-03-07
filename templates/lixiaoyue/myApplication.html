@@ -1,0 +1,252 @@
+{% extends 'interfaces/interface_base.html' %} 
+{% load static %}
+
+{% block title %}我的申请 | AI职造师{% endblock %}
+
+{% block page_title %}我的申请{% endblock %}
+
+{% block main-content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in-up">
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                <i class="fas fa-history text-lg"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">我的申请记录</h2>
+                <div class="text-xs text-slate-500 mt-0.5" id="total-count-badge">
+                    正在加载...
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <select id="statusFilter" class="w-full sm:w-36 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm">
+                <option value="">全部状态</option>
+                <option value="3">待审批</option>
+                <option value="0">已通过</option>
+                <option value="1">已拒绝</option>
+            </select>
+
+            <form id="search-form" class="relative w-full sm:w-64">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                    <i class="fas fa-search text-slate-400"></i>
+                </div>
+                <input type="text" id="searchInput" placeholder="搜索课程或班级..."
+                       class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm placeholder-slate-400">
+            </form>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto min-h-[400px]">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3.5 font-medium">目标班级与课程</th>
+                        <th class="px-6 py-3.5 font-medium">授课教师ID</th>
+                        <th class="px-6 py-3.5 font-medium">审批反馈/备注</th>
+                        <th class="px-6 py-3.5 font-medium text-center">当前状态</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600" id="application-table-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <div id="loading-state" class="py-20 text-center text-slate-400 hidden">
+            <i class="fas fa-circle-notch fa-spin text-4xl mb-4 text-blue-500"></i>
+            <p class="font-medium">正在获取申请进度...</p>
+        </div>
+        <div id="empty-state" class="py-20 text-center text-slate-400 hidden">
+            <i class="fas fa-inbox text-4xl mb-3 text-slate-200"></i>
+            <p class="text-sm">暂时没有任何申请记录</p>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="pagination-container">
+            <span class="text-sm text-slate-500">
+                第 <span class="font-medium text-slate-800" id="current-page-num">1</span> / <span id="total-pages-num">1</span> 页
+            </span>
+            <div class="flex items-center gap-2" id="pagination-buttons">
+                </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    const tailwindSwal = Swal.mixin({
+        buttonsStyling: false,
+        customClass: {
+            popup: 'rounded-xl shadow-2xl border border-slate-100 p-2',
+            title: 'text-lg font-bold text-slate-800 pt-4',
+            htmlContainer: 'text-sm text-slate-500',
+            confirmButton: 'bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            actions: 'mt-5 mb-2'
+        }
+    });
+
+    let currentPage = 1;
+    const pageSize = 10;
+    let currentSearchKeyword = '';
+    let currentStatusFilter = '';
+
+    // ================= 数据拉取与渲染 =================
+    function fetchMyApplications(page = 1) {
+        currentPage = page;
+        const tbody = $('#application-table-body');
+
+        tbody.empty();
+        $('#empty-state').addClass('hidden');
+        $('#loading-state').removeClass('hidden');
+        $('#pagination-container').addClass('hidden');
+
+        $.ajax({
+            url: '/lixiaoyue/api/myApplicationListGet/',
+            type: 'GET',
+            data: {
+                page: currentPage,
+                size: pageSize,
+                search: currentSearchKeyword,
+                status: currentStatusFilter
+            },
+            // 防止长整型 ID 丢失精度
+            dataFilter: function(data) {
+                return data.replace(/:\s*(\d{16,})/g, ':"$1"');
+            },
+            success: function(res) {
+                $('#loading-state').addClass('hidden');
+
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    if (!res.data || !res.data.records || res.data.records.length === 0) {
+                        $('#empty-state').removeClass('hidden');
+                        $('#total-count-badge').text('共 0 条申请记录');
+                    } else {
+                        renderTable(res.data.records);
+                        renderPagination(res.data);
+                        $('#total-count-badge').text(`共 ${res.data.total || res.data.records.length} 条申请记录`);
+                    }
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '加载失败', text: res.msg || '获取申请数据异常' });
+                    $('#empty-state').removeClass('hidden');
+                    $('#total-count-badge').text('加载失败');
+                }
+            },
+            error: function(xhr) {
+                $('#loading-state').addClass('hidden');
+                $('#empty-state').removeClass('hidden');
+                $('#total-count-badge').text('加载失败');
+
+                let errorMsg = '网络异常，无法连接到服务器';
+                if (xhr && xhr.responseJSON && xhr.responseJSON.msg) {
+                    errorMsg = xhr.responseJSON.msg;
+                }
+                tailwindSwal.fire({ icon: 'error', title: '加载失败', text: errorMsg });
+            }
+        });
+    }
+
+    function renderTable(records) {
+        const tbody = $('#application-table-body');
+        let html = '';
+
+        records.forEach(item => {
+            let statusTag = '';
+            let remarkHtml = '';
+
+            // 使用 parseInt 保证类型统一，状态：3=待审批，0=已通过，1=已拒绝
+            const status = parseInt(item.status);
+            const remarkText = item.remark || '-';
+
+            if (status === 3) {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amber-200 bg-amber-50 text-amber-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>待审批</span>`;
+                remarkHtml = `<span class="text-slate-400 italic">${remarkText}</span>`;
+            } else if (status === 0) {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>已通过</span>`;
+                remarkHtml = `<span class="text-emerald-600">${remarkText}</span>`;
+            } else if (status === 1) {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-500 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>已拒绝</span>`;
+                remarkHtml = `<span class="text-red-500 font-medium" title="${remarkText}">${item.remark ? '<i class="fas fa-exclamation-circle text-xs mr-1"></i>' + remarkText : '-'}</span>`;
+            } else {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-500 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>未知</span>`;
+                remarkHtml = `<span class="text-slate-400">${remarkText}</span>`;
+            }
+
+            html += `
+            <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                            <i class="fas fa-chalkboard text-xs"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800">${item.schoolClassName || '-'}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${item.courseName || '-'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4">
+                    <span class="text-sm font-medium text-slate-600 font-mono">ID: ${item.dutyUserId || '-'}</span>
+                </td>
+                <td class="px-6 py-4">
+                    <div class="max-w-[200px] truncate text-sm">
+                        ${remarkHtml}
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-center">
+                    ${statusTag}
+                </td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+
+    function renderPagination(data) {
+        const container = $('#pagination-container');
+        if (data.pages <= 1 && data.current === 1) {
+            container.addClass('hidden');
+            return;
+        }
+        container.removeClass('hidden');
+        $('#current-page-num').text(data.current);
+        $('#total-pages-num').text(data.pages);
+
+        const btnPrevDisabled = data.current <= 1 ? 'disabled' : '';
+        const btnNextDisabled = data.current >= data.pages ? 'disabled' : '';
+
+        $('#pagination-buttons').html(`
+            <button onclick="fetchMyApplications(${data.current - 1})" ${btnPrevDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">上一页</button>
+            <button onclick="fetchMyApplications(${data.current + 1})" ${btnNextDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">下一页</button>
+        `);
+    }
+
+    // ================= 搜索与筛选交互 =================
+    $('#search-form').on('submit', function(e) {
+        e.preventDefault();
+        currentSearchKeyword = $('#searchInput').val().trim();
+        fetchMyApplications(1);
+    });
+
+    $('#statusFilter').on('change', function() {
+        currentStatusFilter = $(this).val();
+        fetchMyApplications(1);
+    });
+
+    $(document).ready(function() {
+        fetchMyApplications(1);
+    });
+</script>
+
+<style>
+    .swal2-container { z-index: 9999 !important; }
+    .swal2-popup { font-family: inherit !important; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+</style>
+{% endblock %}

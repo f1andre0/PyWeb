@@ -1,0 +1,354 @@
+{% extends 'interfaces/interface_base.html' %} 
+{% load static %}
+
+{% block title %}申请管理 | AI职造师{% endblock %}
+
+{% block page_title %}申请管理{% endblock %}
+
+{% block main-content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in-up">
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                <i class="fas fa-user-check text-lg"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">入班申请处理</h2>
+                <div class="text-xs text-slate-500 mt-0.5" id="total-count-badge">
+                    正在加载...
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <form id="search-form" class="relative w-full sm:w-80">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                    <i class="fas fa-search text-slate-400"></i>
+                </div>
+                <input type="text" id="searchInput" name="search" placeholder="搜索申请人或班级名称..."
+                       class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm placeholder-slate-400">
+            </form>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto min-h-[400px]">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3.5 font-medium">申请人</th>
+                        <th class="px-6 py-3.5 font-medium">目标班级/课程</th>
+                        <th class="px-6 py-3.5 font-medium">申请备注</th>
+                        <th class="px-6 py-3.5 font-medium text-center">状态</th>
+                        <th class="px-6 py-3.5 font-medium text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600" id="apply-table-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="pagination-container">
+            <span class="text-sm text-slate-500">
+                第 <span class="font-medium text-slate-800" id="current-page-num">1</span> / <span id="total-pages-num">1</span> 页
+            </span>
+            <div class="flex items-center gap-2" id="pagination-buttons">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // ================= SweetAlert2 主题配置 =================
+    const tailwindSwal = Swal.mixin({
+        buttonsStyling: false,
+        customClass: {
+            popup: 'rounded-xl shadow-2xl border border-slate-100 p-2 relative z-[10000]',
+            title: 'text-lg font-bold text-slate-800 pt-4',
+            htmlContainer: 'text-sm text-slate-500',
+            confirmButton: 'bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            cancelButton: 'bg-white border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            actions: 'mt-5 mb-2',
+            input: 'w-full px-3.5 py-2 mt-4 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all'
+        }
+    });
+
+    let currentPage = 1;
+    const pageSize = 10;
+    let currentSearchKeyword = '';
+
+    // ================= 数据拉取与渲染 =================
+    function fetchApplyData(page = 1) {
+        currentPage = page;
+        const tbody = $('#apply-table-body');
+
+        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400">
+                        <i class="fas fa-spinner fa-spin text-2xl mb-3 text-blue-500"></i>
+                        <p class="text-sm">数据加载中...</p>
+                    </td></tr>`);
+
+        $.ajax({
+            url: '/lixiaoyue/api/applicationGet/',
+            type: 'GET',
+            data: {
+                page: currentPage,
+                size: pageSize,
+                search: currentSearchKeyword
+            },
+            dataFilter: function(data) {
+                return data.replace(/:\s*(\d{16,})/g, ':"$1"');
+            },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    if (!res.data || !res.data.records || res.data.records.length === 0) {
+                        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400"><i class="fas fa-inbox text-3xl mb-3 text-slate-200"></i><p class="text-sm">暂无待处理的申请</p></td></tr>`);
+                        $('#pagination-container').addClass('hidden');
+                        $('#total-count-badge').text(`共 0 条申请记录`);
+                    } else {
+                        renderTable(res.data);
+                        renderPagination(res.data);
+                    }
+                } else {
+                    tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500">数据加载失败：${res.msg || '未知错误'}</td></tr>`);
+                    $('#total-count-badge').text('加载失败');
+                }
+            },
+            error: function(xhr) {
+                // 【智能纠错】：拦截误判的 HTTP 400
+                if (xhr && xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                    if (!xhr.responseJSON.data || !xhr.responseJSON.data.records || xhr.responseJSON.data.records.length === 0) {
+                        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400"><i class="fas fa-inbox text-3xl mb-3 text-slate-200"></i><p class="text-sm">暂无待处理的申请</p></td></tr>`);
+                        $('#pagination-container').addClass('hidden');
+                        $('#total-count-badge').text(`共 0 条申请记录`);
+                    } else {
+                        renderTable(xhr.responseJSON.data);
+                        renderPagination(xhr.responseJSON.data);
+                    }
+                    return;
+                }
+
+                let errorMsg = '网络异常，无法连接到服务器';
+                if (xhr && xhr.responseJSON && xhr.responseJSON.msg) { errorMsg = xhr.responseJSON.msg; }
+                tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500">${errorMsg}</td></tr>`);
+                $('#total-count-badge').text('加载失败');
+            }
+        });
+    }
+
+    function renderTable(data) {
+        const tbody = $('#apply-table-body');
+        $('#total-count-badge').text(`共 ${data.total || 0} 条申请记录`);
+
+        let html = '';
+        data.records.forEach(item => {
+            let statusTag = '';
+            let actionButtons = '';
+
+            // 【核心修改】：按照最新的状态字典渲染（3=没审批，0=通过，1=拒绝）
+            if (item.status === 3 || item.status === '3') {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amber-200 bg-amber-50 text-amber-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>待审批</span>`;
+                actionButtons = `
+                    <button onclick="approveApply('${item.id}', '${item.applicatorName || '学生'}')" class="w-8 h-8 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-500 hover:text-white transition-colors flex items-center justify-center" title="通过申请">
+                        <i class="fas fa-check text-xs"></i>
+                    </button>
+                    <button onclick="rejectApply('${item.id}', '${item.applicatorName || '学生'}')" class="w-8 h-8 rounded-lg text-red-500 bg-red-50 hover:bg-red-500 hover:text-white transition-colors flex items-center justify-center" title="拒绝申请">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                `;
+            } else if (item.status === 0 || item.status === '0') {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>已通过</span>`;
+                actionButtons = `<span class="text-xs text-slate-400 font-medium bg-slate-50 px-3 py-1.5 rounded-md border border-slate-100">已处理</span>`;
+            } else if (item.status === 1 || item.status === '1') {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-500 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>已拒绝</span>`;
+                actionButtons = `<span class="text-xs text-slate-400 font-medium bg-slate-50 px-3 py-1.5 rounded-md border border-slate-100">已处理</span>`;
+            } else {
+                statusTag = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-500 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>未知状态</span>`;
+                actionButtons = `<span class="text-xs text-slate-400 font-medium bg-slate-50 px-3 py-1.5 rounded-md border border-slate-100">-</span>`;
+            }
+
+            html += `
+            <tr class="hover:bg-slate-50/80 transition-colors">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                            <i class="fas fa-user text-xs"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800">${item.applicatorName || '-'}</div>
+                            <div class="text-xs text-slate-400 font-mono mt-0.5">UID: ${item.applicatorId || '-'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4">
+                    <div class="text-sm font-medium text-slate-700">${item.schoolClassName || '-'}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">${item.courseName || '-'}</div>
+                </td>
+                <td class="px-6 py-4">
+                    <div class="max-w-[200px] truncate text-sm text-slate-500" title="${item.remark || '无'}">
+                        ${item.remark || '<span class="text-slate-300 italic">无备注信息</span>'}
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-center">${statusTag}</td>
+                <td class="px-6 py-4 text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        ${actionButtons}
+                    </div>
+                </td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+
+    function renderPagination(data) {
+        const container = $('#pagination-container');
+        if (data.pages <= 1 && data.current === 1) {
+            container.addClass('hidden');
+            return;
+        }
+        container.removeClass('hidden');
+        $('#current-page-num').text(data.current);
+        $('#total-pages-num').text(data.pages);
+
+        const btnPrevDisabled = data.current <= 1 ? 'disabled' : '';
+        const btnNextDisabled = data.current >= data.pages ? 'disabled' : '';
+
+        $('#pagination-buttons').html(`
+            <button onclick="fetchApplyData(${data.current - 1})" ${btnPrevDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">
+                上一页
+            </button>
+            <button onclick="fetchApplyData(${data.current + 1})" ${btnNextDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">
+                下一页
+            </button>
+        `);
+    }
+
+    $('#search-form').on('submit', function(e) {
+        e.preventDefault();
+        currentSearchKeyword = $('#searchInput').val().trim();
+        fetchApplyData(1);
+    });
+
+    // ================= 审批操作逻辑 (统一调用 handle API) =================
+
+    // 提交处理函数
+    function submitHandleRequest(id, status, remark = '') {
+        tailwindSwal.fire({ title: '正在处理...', showConfirmButton: false, didOpen: () => { Swal.showLoading(); }});
+
+        $.ajax({
+            url: '/lixiaoyue/api/applicationHandle/',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            data: JSON.stringify({
+                id: id,            // 安全的字符串ID
+                status: status,    // 【核心修改】：现在传入的是 0(通过) 或 1(拒绝)
+                remark: remark
+            }),
+            success: function(res) {
+                if(res.code === 0 || res.code === 200 || res.status === 'success') {
+                    tailwindSwal.fire({ icon: 'success', title: '处理成功', text: res.msg || '操作已完成', timer: 1500, showConfirmButton: false })
+                    .then(() => fetchApplyData(currentPage));
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '处理失败', text: res.msg || '未知错误' });
+                }
+            },
+            error: function(xhr) {
+                if (xhr && xhr.responseJSON) {
+                    if (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0) {
+                        tailwindSwal.fire({ icon: 'success', title: '处理成功', text: xhr.responseJSON.msg || '操作已完成', timer: 1500, showConfirmButton: false })
+                        .then(() => fetchApplyData(currentPage));
+                        return;
+                    }
+                    tailwindSwal.fire({ icon: 'error', title: '处理失败', text: xhr.responseJSON.msg || '请求被拒绝' });
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '网络异常', text: '请求失败，请稍后重试。' });
+                }
+            }
+        });
+    }
+
+    // 1. 通过申请
+    function approveApply(id, name) {
+        tailwindSwal.fire({
+            icon: 'question',
+            title: '确认通过申请？',
+            html: `是否允许学生 <span class="font-bold text-slate-800">${name}</span> 加入该班级？`,
+            showCancelButton: true,
+            confirmButtonText: '允许加入',
+            cancelButtonText: '取消',
+            customClass: {
+                popup: 'rounded-xl shadow-2xl border border-slate-100 p-2',
+                title: 'text-lg font-bold text-slate-800 pt-4',
+                htmlContainer: 'text-sm text-slate-500 mt-1',
+                confirmButton: 'bg-emerald-500 text-white px-5 py-2 rounded-lg hover:bg-emerald-600 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+                cancelButton: 'bg-white border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+                actions: 'mt-5 mb-2'
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // 【核心修改】：同意状态传 0
+                submitHandleRequest(id, 0, '审批通过');
+            }
+        });
+    }
+
+    // 2. 拒绝申请
+    function rejectApply(id, name) {
+        tailwindSwal.fire({
+            icon: 'warning',
+            title: '拒绝申请',
+            html: `您即将拒绝学生 <span class="font-bold text-slate-800">${name}</span> 的加入申请。`,
+            input: 'text',
+            inputPlaceholder: '可填写拒绝原因 (选填)',
+            showCancelButton: true,
+            confirmButtonText: '确认拒绝',
+            cancelButtonText: '取消',
+            customClass: {
+                popup: 'rounded-xl shadow-2xl border border-slate-100 p-2',
+                title: 'text-lg font-bold text-slate-800 pt-4',
+                htmlContainer: 'text-sm text-slate-500 mt-1',
+                confirmButton: 'bg-red-500 text-white px-5 py-2 rounded-lg hover:bg-red-600 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+                cancelButton: 'bg-white border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+                input: 'w-[90%] mx-auto px-3.5 py-2 mt-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-none focus:border-red-500 focus:bg-white transition-all',
+                actions: 'mt-5 mb-2'
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const rejectReason = result.value || '不符合入班条件';
+                // 【核心修改】：拒绝状态传 1
+                submitHandleRequest(id, 1, rejectReason);
+            }
+        });
+    }
+
+    $(document).ready(function() {
+        fetchApplyData(1);
+    });
+</script>
+
+<style>
+    /* 强制 SweetAlert2 居中，防 Tailwind 样式覆盖 */
+    .swal2-container {
+        z-index: 10000 !important;
+        display: grid !important;
+        place-items: center !important;
+    }
+    .swal2-popup {
+        font-family: inherit !important;
+        margin: 0 auto !important;
+        justify-self: center !important;
+    }
+
+    .swal2-icon, .swal2-icon * { box-sizing: content-box !important; }
+    .swal2-icon::before, .swal2-icon::after { box-sizing: content-box !important; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.4s ease-out forwards; }
+</style>
+{% endblock %}

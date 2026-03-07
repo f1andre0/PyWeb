@@ -1,0 +1,424 @@
+{% extends 'interfaces/interface_base.html' %} 
+{% load static %}
+
+{% block title %}作业批改 | AI职造师{% endblock %}
+
+{% block page_title %}作业批改{% endblock %}
+
+{% block main-content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in-up">
+
+    <div class="mb-6">
+        <a href="javascript:history.back()" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-blue-600 transition-colors mb-4">
+            <i class="fas fa-arrow-left"></i> 返回作业列表
+        </a>
+        
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                    <i class="fas fa-check-double text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight" id="page-homework-title">加载中...</h2>
+                    <div class="text-xs text-slate-500 mt-0.5" id="total-count-badge">
+                        提交记录拉取中...
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                <select id="statusFilter" class="w-full sm:w-32 px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm">
+                    <option value="">全部状态</option>
+                    <option value="0">待批改</option>
+                    <option value="1">已批改</option>
+                </select>
+
+                <form id="search-form" class="relative w-full sm:w-64">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                        <i class="fas fa-search text-slate-400"></i>
+                    </div>
+                    <input type="text" id="searchInput" placeholder="搜索学生姓名..."
+                           class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm placeholder-slate-400">
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto min-h-[400px]">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3.5 font-medium">学生信息</th>
+                        <th class="px-6 py-3.5 font-medium">提交时间 & 设备</th>
+                        <th class="px-6 py-3.5 font-medium">附件</th>
+                        <th class="px-6 py-3.5 font-medium text-center">状态</th>
+                        <th class="px-6 py-3.5 font-medium text-center">成绩</th>
+                        <th class="px-6 py-3.5 font-medium text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600" id="submission-table-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="pagination-container">
+            <span class="text-sm text-slate-500">
+                第 <span class="font-medium text-slate-800" id="current-page-num">1</span> 页，共 <span id="total-pages-num">1</span> 页
+            </span>
+            <div class="flex items-center gap-2" id="pagination-buttons">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="grade-modal" class="fixed inset-0 z-[3000] hidden items-center justify-center p-4 sm:p-0">
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeGradeModal()"></div>
+
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg relative z-10 transform transition-all duration-300 scale-95 opacity-0 overflow-hidden flex flex-col" id="modal-content">
+
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded bg-blue-100 text-blue-600 flex items-center justify-center text-xs">
+                    <i class="fas fa-marker" id="modal-icon"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">作业批改</h3>
+            </div>
+            <button type="button" onclick="closeGradeModal()" class="text-slate-400 hover:text-slate-600 transition-colors w-6 h-6 flex items-center justify-center rounded hover:bg-slate-200">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="gradeForm" class="flex flex-col overflow-hidden">
+            <div class="p-6 space-y-5">
+                <input type="hidden" id="submitUserId" name="userId">
+                <input type="hidden" id="modalHomeworkId" name="homeworkId">
+
+                <div class="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-lg">
+                    <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-800" id="display-student-name">学生姓名</div>
+                        <div class="text-xs text-slate-500 mt-0.5" id="display-submit-time">提交时间：-</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">成绩/评分 (grades) <span class="text-red-500">*</span></label>
+                    <input type="text" id="grades" name="grades" required
+                           class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all font-bold text-blue-600"
+                           placeholder="例如：95 / A / 优秀">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">教师评语 (remark)</label>
+                    <textarea id="remark" name="remark" rows="4"
+                              class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder-slate-300 resize-none"
+                              placeholder="写下你对这份作业的评价或建议..."></textarea>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 shrink-0">
+                <button type="button" onclick="closeGradeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors shadow-sm">
+                    取消
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-medium text-sm transition-colors shadow-sm">
+                    提交批改
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    const tailwindSwal = Swal.mixin({
+        buttonsStyling: false,
+        customClass: {
+            popup: 'rounded-xl shadow-2xl border border-slate-100 p-2',
+            title: 'text-lg font-bold text-slate-800 pt-4',
+            htmlContainer: 'text-sm text-slate-500',
+            confirmButton: 'bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            cancelButton: 'bg-white border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            actions: 'mt-5 mb-2'
+        }
+    });
+
+    // ================= 1. 获取 URL 中的 homeworkId =================
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentHomeworkId = urlParams.get('homeworkId') || null;
+
+    // 分页与搜索状态变量
+    let pageNumber = 1;
+    const pageSize = 10;
+    let currentSearchKeyword = ''; // 对应接口的 name 字段
+    let currentStatus = '';        // 对应接口的 status 字段
+
+    // 假数据模拟
+    const mockData = {
+        "code": 0,
+        "data": {
+            "current": 1,
+            "pages": 1,
+            "total": 3,
+            "records": [
+                { "homeworkId": 601, "homeworkTitle": "Django 模型设计基础", "userId": 901, "userName": "张三", "device": "Windows / Chrome", "file": "http://example.com/file1.zip", "size": "2.5 MB", "gmtSubmit": "2024-03-10 14:20:00", "status": 0, "grades": "", "remark": "", "gmtCheck": "" },
+                { "homeworkId": 601, "homeworkTitle": "Django 模型设计基础", "userId": 902, "userName": "李四", "device": "MacBook / Safari", "file": "http://example.com/file2.pdf", "size": "850 KB", "gmtSubmit": "2024-03-11 09:15:00", "status": 1, "grades": "95", "remark": "模型关联做得很完美，代码清晰。", "gmtCheck": "2024-03-11 16:00:00" },
+                { "homeworkId": 601, "homeworkTitle": "Django 模型设计基础", "userId": 903, "userName": "王五", "device": "iPhone / Safari", "file": "", "size": "", "gmtSubmit": "2024-03-12 11:30:00", "status": 0, "grades": "", "remark": "", "gmtCheck": "" }
+            ]
+        },
+        "msg": "success"
+    };
+
+    // ================= 2. 核心：组装请求参数并获取数据 =================
+    function fetchSubmissions(page = 1) {
+        pageNumber = page;
+        const tbody = $('#submission-table-body');
+
+        tbody.html(`<tr><td colspan="6" class="py-20 text-center text-slate-400">
+                        <i class="fas fa-spinner fa-spin text-2xl mb-3 text-blue-500"></i>
+                        <p class="text-sm">正在加载提交数据...</p>
+                    </td></tr>`);
+
+        // 构建完全符合后端的 Request Payload
+        const requestPayload = {
+            homeworkId: currentHomeworkId ? parseInt(currentHomeworkId) : null,
+            pageNumber: pageNumber,
+            pageSize: pageSize,
+            name: currentSearchKeyword || null,  // 搜索框输入的姓名
+            status: currentStatus !== '' ? parseInt(currentStatus) : null, // 筛选状态
+            isAsc: false,                        // 默认降序
+            sortBy: 'gmtSubmit',                 // 按提交时间排序
+            stuID: null                          // 预留的学号查询参数
+        };
+
+        console.log("即将发送的查询参数:", requestPayload); // F12可查看
+
+        /* // ================= 真实 AJAX 请求代码 (联调时解开此段) =================
+        $.ajax({
+            url: '/api/homework/submissions', // ⚠️ 替换为你的真实后端接口路由
+            type: 'GET',
+            data: requestPayload,
+            success: function(res) {
+                if (res.code === 0) {
+                    if(res.data.records && res.data.records.length > 0) {
+                        $('#page-homework-title').text(res.data.records[0].homeworkTitle);
+                    } else {
+                        $('#page-homework-title').text("作业详情");
+                    }
+                    renderTable(res.data);
+                    renderPagination(res.data);
+                } else {
+                    tailwindSwal.fire('错误', res.msg, 'error');
+                }
+            },
+            error: function(err) {
+                tailwindSwal.fire('网络错误', '请求失败，请检查网络环境。', 'error');
+            }
+        });
+        */
+
+        // ================= 假数据模拟渲染 (联调时删除此段) =================
+        setTimeout(() => {
+            let res = JSON.parse(JSON.stringify(mockData));
+            res.data.current = pageNumber;
+            if (res.code === 0) {
+                if(res.data.records.length > 0) {
+                    $('#page-homework-title').text(res.data.records[0].homeworkTitle);
+                }
+                renderTable(res.data);
+                renderPagination(res.data);
+            }
+        }, 500);
+    }
+
+    function renderTable(data) {
+        const tbody = $('#submission-table-body');
+        $('#total-count-badge').text(`共 ${data.total || 0} 份提交记录`);
+
+        if (!data.records || data.records.length === 0) {
+            tbody.html(`<tr><td colspan="6" class="py-20 text-center text-slate-400">
+                            <i class="fas fa-inbox text-3xl mb-3 text-slate-200"></i>
+                            <p class="text-sm">暂时还没有学生提交作业</p>
+                        </td></tr>`);
+            return;
+        }
+
+        let html = '';
+        data.records.forEach(item => {
+            const isChecked = item.status === 1;
+            const statusTag = isChecked
+                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>已批改</span>`
+                : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amber-200 bg-amber-50 text-amber-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>待批改</span>`;
+
+            let fileHtml = '';
+            if (item.file) {
+                fileHtml = `
+                    <a href="${item.file}" target="_blank" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 hover:text-blue-600 transition-colors group text-xs text-slate-600 font-medium">
+                        <i class="fas fa-paperclip text-slate-400 group-hover:text-blue-500"></i>
+                        下载附件
+                        <span class="text-slate-400 font-mono scale-90">${item.size}</span>
+                    </a>`;
+            } else {
+                fileHtml = `<span class="text-xs text-slate-400 italic">无附件</span>`;
+            }
+
+            let gradeHtml = isChecked ? `<span class="font-bold text-blue-600 text-base">${item.grades}</span>` : `<span class="text-slate-300">-</span>`;
+            const itemJson = encodeURIComponent(JSON.stringify(item));
+
+            html += `
+            <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                            <i class="fas fa-user-edit text-xs"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800">${item.userName}</div>
+                            <div class="text-xs text-slate-400 font-mono mt-0.5">ID: ${item.userId}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4">
+                    <div class="text-sm font-medium text-slate-700">${item.gmtSubmit || '-'}</div>
+                    <div class="text-xs text-slate-400 mt-0.5" title="提交设备"><i class="fas fa-mobile-alt w-3"></i> ${item.device || '未知'}</div>
+                </td>
+                <td class="px-6 py-4">
+                    ${fileHtml}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    ${statusTag}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    ${gradeHtml}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    <div class="flex items-center justify-center">
+                        <button onclick="openGradeModal('${itemJson}')" class="px-3 py-1.5 rounded-lg text-white ${isChecked ? 'bg-slate-800 hover:bg-slate-700' : 'bg-blue-600 hover:bg-blue-700'} transition-colors flex items-center justify-center gap-1.5 text-xs font-medium shadow-sm">
+                            <i class="fas fa-marker"></i> ${isChecked ? '修改评分' : '批改'}
+                        </button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+
+    function renderPagination(data) {
+        const container = $('#pagination-container');
+        if (data.pages <= 1) {
+            container.addClass('hidden');
+            return;
+        }
+        container.removeClass('hidden');
+        $('#current-page-num').text(data.current);
+        $('#total-pages-num').text(data.pages);
+
+        const btnPrevDisabled = data.current <= 1 ? 'disabled' : '';
+        const btnNextDisabled = data.current >= data.pages ? 'disabled' : '';
+
+        $('#pagination-buttons').html(`
+            <button onclick="fetchSubmissions(${data.current - 1})" ${btnPrevDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">
+                上一页
+            </button>
+            <button onclick="fetchSubmissions(${data.current + 1})" ${btnNextDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">
+                下一页
+            </button>
+        `);
+    }
+
+    // 搜索框提交
+    $('#search-form').on('submit', function(e) {
+        e.preventDefault();
+        currentSearchKeyword = $('#searchInput').val().trim();
+        fetchSubmissions(1);
+    });
+
+    // 状态下拉框筛选
+    $('#statusFilter').on('change', function() {
+        currentStatus = $(this).val();
+        fetchSubmissions(1);
+    });
+
+    // ================= 批改模态框交互 =================
+    function openGradeModal(itemJson) {
+        const item = JSON.parse(decodeURIComponent(itemJson));
+
+        $('#submitUserId').val(item.userId);
+        $('#modalHomeworkId').val(item.homeworkId);
+
+        $('#display-student-name').text(`${item.userName} 的作业`);
+        $('#display-submit-time').text(`提交时间：${item.gmtSubmit || '未知'}`);
+
+        $('#grades').val(item.grades || '');
+        $('#remark').val(item.remark || '');
+
+        $('#grade-modal').removeClass('hidden').addClass('flex');
+        setTimeout(() => { $('#modal-content').removeClass('scale-95 opacity-0').addClass('scale-100 opacity-100'); }, 10);
+    }
+
+    function closeGradeModal() {
+        $('#modal-content').removeClass('scale-100 opacity-100').addClass('scale-95 opacity-0');
+        setTimeout(() => { $('#grade-modal').addClass('hidden').removeClass('flex'); }, 300);
+    }
+
+    $('#gradeForm').on('submit', function(e) {
+        e.preventDefault();
+
+        const payload = {
+            userId: parseInt($('#submitUserId').val()),
+            homeworkId: parseInt($('#modalHomeworkId').val()),
+            grades: $('#grades').val(),
+            remark: $('#remark').val(),
+            status: 1 // 提交批改后状态变为 1
+        };
+
+        closeGradeModal();
+
+        setTimeout(() => {
+            tailwindSwal.fire({
+                title: '保存批改中...',
+                showConfirmButton: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+
+            // ================= 替换为你真实的批改提交 AJAX 请求 =================
+            // $.ajax({
+            //     url: '/api/homework/submit/grade',
+            //     type: 'POST',
+            //     contentType: 'application/json',
+            //     data: JSON.stringify(payload),
+            //     success: function(res) { ... }
+            // })
+
+            setTimeout(() => {
+                tailwindSwal.fire({
+                    icon: 'success',
+                    title: '批改完成！',
+                    text: '该学生的成绩与评语已更新。',
+                    confirmButtonText: '确定'
+                }).then(() => { fetchSubmissions(pageNumber); }); // 刷新当前页
+            }, 800);
+        }, 200);
+    });
+
+    $(document).ready(function() {
+        if(!currentHomeworkId) {
+            // 如果没有传 homeworkId (可能是直接访问路由)，也可以弹个提示或者让老师在页面选
+            console.warn("未检测到 URL 中的 homeworkId 参数，将加载所有数据或默认数据。");
+        }
+        fetchSubmissions(1);
+    });
+</script>
+
+<style>
+    .swal2-container { z-index: 9999 !important; }
+    .swal2-popup { font-family: inherit !important; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.4s ease-out forwards; }
+</style>
+{% endblock %}

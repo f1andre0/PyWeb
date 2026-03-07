@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'mdeditor',  # md富文本编辑器
     'django_elasticsearch_dsl',
     'ai',
+    'lixiaoyue',
     'accounts',
     'haystack',
     'servermanager',

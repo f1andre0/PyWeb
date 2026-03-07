@@ -73,6 +73,8 @@ urlpatterns = [
 
     # path('esuggest/', article_suggest, name='article_suggest'),
 
+    path('lixiaoyue/',include('lixiaoyue.urls',namespace='lixiaoyue')),
+
 
     # 友情链接页
     path('links/',

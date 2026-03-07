@@ -1,0 +1,818 @@
+{% extends 'interfaces/interface_base.html' %} 
+{% load static %}
+
+{% block title %}作业管理 | AI职造师{% endblock %}
+
+{% block page_title %}作业管理{% endblock %}
+
+{% block main-content %}
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in-up relative overflow-hidden min-h-[700px]">
+
+    <div id="view-homework-list" class="transition-all duration-300 transform translate-x-0 opacity-100">
+
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+                    <i class="fas fa-file-signature text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">作业列表</h2>
+                    <div class="text-xs text-slate-500 mt-0.5" id="total-count-badge">正在加载...</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                <form id="search-form" class="relative w-full sm:w-80">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                        <i class="fas fa-search text-slate-400"></i>
+                    </div>
+                    <input type="text" id="searchInput" name="search" placeholder="搜索作业标题或课程..."
+                           class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all shadow-sm placeholder-slate-400">
+                </form>
+
+                <button onclick="openHomeworkModal()" class="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors shadow-md shadow-blue-600/20 font-bold text-sm whitespace-nowrap">
+                    <i class="fas fa-plus"></i>
+                    <span>发布作业</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto min-h-[400px]">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-4 font-bold">作业标题</th>
+                            <th class="px-6 py-4 font-bold">所属课程</th>
+                            <th class="px-6 py-4 font-bold">发布人</th>
+                            <th class="px-6 py-4 font-bold">提交进度</th>
+                            <th class="px-6 py-4 font-bold text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-600" id="homework-table-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="pagination-container">
+                <span class="text-sm text-slate-500">
+                    第 <span class="font-bold text-slate-800" id="current-page-num">1</span> / <span id="total-pages-num">1</span> 页
+                </span>
+                <div class="flex items-center gap-2" id="pagination-buttons"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-submissions-list" class="transition-all duration-300 transform translate-x-full opacity-0 hidden absolute top-0 left-0 w-full px-4 sm:px-6 lg:px-8 py-6">
+
+        <div class="mb-6">
+            <button onclick="backToHomeworkList()" class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-400 hover:text-blue-600 transition-colors mb-4 focus:outline-none">
+                <i class="fas fa-arrow-left"></i> 返回作业列表
+            </button>
+
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shadow-sm">
+                        <i class="fas fa-check-double text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800 tracking-tight truncate max-w-xs sm:max-w-md" id="sub-homework-title">加载中...</h2>
+                        <div class="text-xs text-slate-500 mt-0.5" id="sub-count-badge">提交记录拉取中...</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                    <select id="subClassFilter" class="w-full sm:w-36 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm">
+                        <option value="">全部班级</option>
+                    </select>
+
+                    <select id="subStatusFilter" class="w-full sm:w-36 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm">
+                        <option value="">全部状态</option>
+                        <option value="0">未完成</option>
+                        <option value="1">AI已批改</option>
+                        <option value="2">完成审核</option>
+                    </select>
+
+                    <form id="sub-search-form" class="relative w-full sm:w-64">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                            <i class="fas fa-search text-slate-400"></i>
+                        </div>
+                        <input type="text" id="subSearchInput" placeholder="搜索学生姓名..."
+                               class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm">
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto min-h-[400px]">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-4 font-bold">学生信息</th>
+                            <th class="px-6 py-4 font-bold">提交时间</th>
+                            <th class="px-6 py-4 font-bold text-center">状态</th>
+                            <th class="px-6 py-4 font-bold text-center">成绩</th>
+                            <th class="px-6 py-4 font-bold text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-600" id="submission-table-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="sub-pagination-container">
+                <span class="text-sm text-slate-500">
+                    第 <span class="font-bold text-slate-800" id="sub-current-page-num">1</span> / <span id="sub-total-pages-num">1</span> 页
+                </span>
+                <div class="flex items-center gap-2" id="sub-pagination-buttons"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="homework-modal" class="fixed inset-0 z-[3000] hidden items-center justify-center p-4 sm:p-0">
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeHomeworkModal()"></div>
+
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl relative z-10 transform transition-all duration-300 scale-95 opacity-0 overflow-hidden flex flex-col max-h-[95vh]" id="modal-content">
+
+        <div class="px-6 py-5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex justify-between items-center shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-sm shadow-inner">
+                    <i class="fas fa-plus" id="modal-icon"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">发布新作业</h3>
+            </div>
+            <button type="button" onclick="closeHomeworkModal()" class="text-slate-400 hover:text-slate-600 transition-colors w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-200">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="homeworkForm" class="flex flex-col overflow-hidden flex-1">
+            <div class="p-8 space-y-6 overflow-y-auto custom-scrollbar flex-1 flex flex-col">
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">作业标题 <span class="text-red-500">*</span></label>
+                    <input type="text" id="title" name="title" required
+                           class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder-slate-300"
+                           placeholder="例如：第一章综合练习作业">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">所属课程 <span class="text-red-500">*</span></label>
+                        <select id="courseSelect" name="courseId" required
+                                class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all">
+                            <option value="" disabled selected>正在加载课程...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">发布班级 <span class="text-red-500">*</span></label>
+                        <select id="schoolClassSelect" name="schoolClassId" required
+                                class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all">
+                            <option value="" disabled selected>正在加载班级...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">成绩标准 <span class="text-red-500">*</span></label>
+                        <input type="text" id="gradesFormat" name="grades" required
+                               class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder-slate-300"
+                               placeholder="如：100分制 / A-F">
+                    </div>
+                </div>
+
+                <div class="flex-1 flex flex-col min-h-[300px]">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">作业内容 / 要求 <span class="text-slate-400 font-normal">(支持图文排版)</span> <span class="text-red-500">*</span></label>
+                    <div class="border border-slate-300 rounded-xl focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500 transition-all bg-white shadow-sm flex flex-col flex-1 overflow-hidden">
+                        <div id="quill-publish-editor" class="flex-1"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-8 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 shrink-0">
+                <button type="button" onclick="closeHomeworkModal()" class="px-6 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold text-sm transition-colors shadow-sm">
+                    取消
+                </button>
+                <button type="submit" class="px-8 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 font-bold text-sm transition-colors shadow-md shadow-blue-500/30">
+                    确认发布
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="grade-modal" class="fixed inset-0 z-[3000] hidden items-center justify-center p-4 sm:p-0">
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeGradeModal()"></div>
+
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg relative z-10 transform transition-all duration-300 scale-95 opacity-0 overflow-hidden flex flex-col" id="grade-modal-content">
+
+        <div class="px-6 py-5 bg-gradient-to-r from-emerald-50 to-white border-b border-emerald-100 flex justify-between items-center shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg shadow-inner">
+                    <i class="fas fa-marker"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">批改：<span id="grade-student-name" class="text-emerald-600">加载中</span></h3>
+                    <div class="text-xs text-slate-400 mt-0.5 font-mono">提交时间：<span id="grade-submit-time"></span></div>
+                </div>
+            </div>
+            <button type="button" onclick="closeGradeModal()" class="text-slate-400 hover:text-red-500 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-50 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="p-8 overflow-y-auto custom-scrollbar bg-white flex flex-col gap-6">
+
+            <div>
+                <h4 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <i class="fas fa-paperclip text-blue-500"></i> 学生提交附件
+                </h4>
+
+                <div id="student-file-display" class="hidden bg-blue-50/50 border border-blue-100 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:bg-blue-50">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-500 flex items-center justify-center shrink-0 text-lg">
+                            <i class="fas fa-file-archive"></i>
+                        </div>
+                        <div class="truncate">
+                            <p class="text-sm font-bold text-slate-800 truncate" id="student-file-name">附件文件</p>
+                            <p class="text-xs text-slate-500 font-mono mt-0.5" id="student-file-size">1.2 MB</p>
+                        </div>
+                    </div>
+                    <a href="#" id="student-file-link" target="_blank" class="shrink-0 px-5 py-2 bg-white border border-blue-200 text-blue-600 rounded-xl text-xs font-bold hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all shadow-sm flex items-center gap-1.5">
+                        <i class="fas fa-download"></i> 下载查阅
+                    </a>
+                </div>
+
+                <div id="no-attachment-msg" class="hidden text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-300 flex items-center justify-center text-xl mx-auto mb-2">
+                        <i class="fas fa-inbox"></i>
+                    </div>
+                    <p class="text-sm font-bold text-slate-500">该同学未上传任何附件</p>
+                </div>
+            </div>
+
+            <form id="gradeForm" class="flex flex-col gap-5 border-t border-slate-100 pt-6">
+                <input type="hidden" id="gradeOwnerId" name="ownerId">
+                <input type="hidden" id="gradeHomeworkId" name="homeworkId">
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">最终成绩 <span class="text-red-500">*</span></label>
+                    <input type="text" id="gradeInput" name="grades" required
+                           class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-xl font-black text-emerald-600 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm placeholder-slate-300 text-center tracking-wider"
+                           placeholder="例如：95 或 A">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">教师评语</label>
+                    <textarea id="remarkInput" name="remark" rows="4"
+                              class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm placeholder-slate-300 resize-none leading-relaxed"
+                              placeholder="写下你对这份解答的评价..."></textarea>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" id="gradeSubmitBtn" class="w-full py-3.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 transition-colors shadow-md shadow-emerald-500/30 flex items-center justify-center gap-2">
+                        <i class="fas fa-check-circle"></i> 保存确认批改
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    let publishQuill;
+    let currentSubmissionsList = [];
+
+    $(document).ready(function() {
+        // 初始化发布作业时的可编辑富文本
+        publishQuill = new Quill('#quill-publish-editor', {
+            theme: 'snow',
+            placeholder: '在此输入详细的作业内容或要求（支持图文排版）...',
+            modules: {
+                toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],
+                    [{ 'color': [] }, { 'background': [] }],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    ['link', 'image', 'code-block'],
+                    ['clean']
+                ]
+            }
+        });
+        $('#homework-modal .ql-toolbar').addClass('border-b-0 border-slate-300 bg-slate-50 rounded-t-xl py-3 px-4');
+        $('#homework-modal .ql-container').addClass('border-slate-300 rounded-b-xl text-base text-slate-700 min-h-[250px]');
+
+        fetchHomeworkData(1);
+        fetchSubClassOptions();
+    });
+
+    const tailwindSwal = Swal.mixin({
+        buttonsStyling: false,
+        customClass: {
+            popup: 'rounded-2xl shadow-2xl border border-slate-100 p-2 relative z-[10000]',
+            title: 'text-lg font-bold text-slate-800 pt-4',
+            htmlContainer: 'text-sm text-slate-500',
+            confirmButton: 'bg-blue-600 text-white px-6 py-2.5 rounded-xl hover:bg-blue-700 transition-colors font-bold text-sm mx-1.5 shadow-sm',
+            cancelButton: 'bg-white border border-slate-200 text-slate-700 px-6 py-2.5 rounded-xl hover:bg-slate-50 transition-colors font-bold text-sm mx-1.5 shadow-sm',
+            actions: 'mt-5 mb-2'
+        }
+    });
+
+    let currentPage = 1;
+    const pageSize = 10;
+    let currentSearchKeyword = '';
+
+    let subCurrentPage = 1;
+    let activeHomeworkId = null;
+    let subSearchKeyword = '';
+    let subStatusFilter = '';
+    let subClassFilterVal = '';
+
+    // ================= 动态加载下拉框选项 =================
+    function fetchCourseOptions() {
+        const select = $('#courseSelect');
+        $.ajax({
+            url: '/lixiaoyue/api/myClassListGetId/',
+            type: 'GET',
+            dataFilter: function(data) { return data.replace(/:\s*(\d{16,})/g, ':"$1"'); },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200) {
+                    let options = '<option value="" disabled selected>请选择所属课程</option>';
+                    (res.data || []).forEach(c => {
+                        options += `<option value="${c.id}" data-name="${c.courseName}">${c.courseName}</option>`;
+                    });
+                    select.html(options);
+                }
+            }
+        });
+    }
+
+    function fetchClassOptions() {
+        const select = $('#schoolClassSelect');
+        $.ajax({
+            url: '/lixiaoyue/api/myClassListGet/',
+            type: 'GET',
+            dataFilter: function(data) { return data.replace(/:\s*(\d{16,})/g, ':"$1"'); },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200) {
+                    let options = '<option value="" disabled selected>请选择发布班级</option>';
+                    const classList = res.data.records || res.data || [];
+                    classList.forEach(c => {
+                        options += `<option value="${c.id}">${c.schoolClassName || '未命名班级'}</option>`;
+                    });
+                    select.html(options);
+                }
+            }
+        });
+    }
+
+    function fetchSubClassOptions() {
+        const select = $('#subClassFilter');
+        $.ajax({
+            url: '/lixiaoyue/api/mmClassListGet/',
+            type: 'GET',
+            dataFilter: function(data) { return data.replace(/:\s*(\d{16,})/g, ':"$1"'); },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200) {
+                    let options = '<option value="">全部班级</option>';
+                    const classList = res.data.records || res.data || [];
+                    classList.forEach(c => {
+                        options += `<option value="${c.id}">${c.schoolClassName || '未命名班级'}</option>`;
+                    });
+                    select.html(options);
+                }
+            }
+        });
+    }
+
+    // ================= 视图一：拉取并渲染作业列表 =================
+    function fetchHomeworkData(page = 1) {
+        currentPage = page;
+        const tbody = $('#homework-table-body');
+        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400"><i class="fas fa-spinner fa-spin text-2xl mb-3 text-blue-500"></i><p class="text-sm font-medium">正在加载作业数据...</p></td></tr>`);
+
+        $.ajax({
+            url: '/lixiaoyue/api/homeworkListGet/',
+            type: 'GET',
+            data: { page: currentPage, size: pageSize, search: currentSearchKeyword },
+            dataFilter: function(data) { return data.replace(/:\s*(\d{16,})/g, ':"$1"'); },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    renderTable(res.data);
+                    renderPagination(res.data);
+                } else {
+                    tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500 font-bold">加载失败：${res.msg || '未知错误'}</td></tr>`);
+                }
+            },
+            error: function() {
+                tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500 font-bold">网络异常，无法连接到服务器</td></tr>`);
+            }
+        });
+    }
+
+    function renderTable(data) {
+        const tbody = $('#homework-table-body');
+        $('#total-count-badge').text(`共 ${data.total || 0} 份作业`);
+
+        if (!data.records || data.records.length === 0) {
+            tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400 font-medium"><p>暂无作业数据</p></td></tr>`);
+            $('#pagination-container').addClass('hidden');
+            return;
+        }
+
+        let html = '';
+        data.records.forEach(item => {
+            const publishCount = item.publishCount || 1;
+            const submitCount = item.submitCount || 0;
+            const ratio = Math.min((submitCount / publishCount) * 100, 100).toFixed(0);
+            let barColor = ratio == 100 ? 'bg-emerald-500' : (ratio < 30 ? 'bg-amber-500' : 'bg-blue-500');
+            const barHtml = `<div class="w-32"><div class="flex justify-between text-xs mb-1.5"><span class="text-slate-700 font-bold">${submitCount}/${publishCount}</span><span class="text-slate-400">${ratio}%</span></div><div class="w-full bg-slate-100 rounded-full h-2"><div class="${barColor} h-2 rounded-full" style="width: ${ratio}%"></div></div></div>`;
+
+            html += `
+            <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0"><i class="fas fa-file-alt text-sm"></i></div>
+                        <div>
+                            <div class="font-bold text-slate-800 text-base max-w-[200px] truncate" title="${item.title || '无标题'}">${item.title || '无标题'}</div>
+                            <div class="text-xs text-slate-400 font-mono mt-0.5">ID: ${item.id}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4"><div class="text-sm font-bold text-slate-700">${item.courseName || '-'}</div></td>
+                <td class="px-6 py-4"><span class="text-sm font-bold text-slate-600">${item.creatorName || '未知'}</span></td>
+                <td class="px-6 py-4">${barHtml}</td>
+                <td class="px-6 py-4 text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        <button onclick="enterSubmissionsView('${item.id}')" class="px-3 py-2 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-500 hover:text-white transition-colors flex items-center justify-center gap-1.5 font-bold text-xs" title="查看提交与批改">
+                            <i class="fas fa-check-double text-xs"></i> 批阅
+                        </button>
+                        <button onclick="deleteHomework('${item.id}')" class="px-3 py-2 rounded-lg text-red-500 bg-red-50 hover:bg-red-500 hover:text-white transition-colors flex items-center justify-center gap-1.5 font-bold text-xs" title="删除">
+                            <i class="fas fa-trash text-xs"></i> 删除
+                        </button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+
+    function renderPagination(data) {
+        const container = $('#pagination-container');
+        if (data.pages <= 1 && data.current === 1) { container.addClass('hidden'); return; }
+        container.removeClass('hidden');
+        $('#current-page-num').text(data.current);
+        $('#total-pages-num').text(data.pages);
+        $('#pagination-buttons').html(`
+            <button onclick="fetchHomeworkData(${data.current - 1})" ${data.current <= 1 ? 'disabled' : ''} class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-50 text-sm shadow-sm transition-colors">上一页</button>
+            <button onclick="fetchHomeworkData(${data.current + 1})" ${data.current >= data.pages ? 'disabled' : ''} class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-50 text-sm shadow-sm transition-colors">下一页</button>
+        `);
+    }
+
+    $('#search-form').on('submit', e => { e.preventDefault(); currentSearchKeyword = $('#searchInput').val().trim(); fetchHomeworkData(1); });
+
+    function deleteHomework(id) {
+        tailwindSwal.fire({
+            icon: 'warning',
+            title: '删除确认',
+            text: `确定要永久删除该作业吗？`,
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            confirmButtonText: '确定删除'
+        }).then(result => {
+            if (result.isConfirmed) {
+                tailwindSwal.fire({ title: '删除中...', showConfirmButton: false, didOpen: () => { Swal.showLoading(); }});
+                $.ajax({
+                    url: '/lixiaoyue/api/homeworkDelete/',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    data: JSON.stringify({ id: id }),
+                    success: function(res) {
+                        if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                            tailwindSwal.fire({ icon: 'success', title: '删除成功', timer: 1500, showConfirmButton: false })
+                            .then(() => fetchHomeworkData(currentPage));
+                        } else {
+                            tailwindSwal.fire({ icon: 'error', title: '删除失败', text: res.msg || '未知错误' });
+                        }
+                    },
+                    error: function() {
+                        tailwindSwal.fire({ icon: 'error', title: '网络异常', text: '删除请求失败。' });
+                    }
+                });
+            }
+        });
+    }
+
+    // ================= 发布新作业 (Modal) =================
+    function openHomeworkModal() {
+        $('#homeworkForm')[0].reset();
+        publishQuill.root.innerHTML = '';
+        fetchCourseOptions();
+        fetchClassOptions();
+
+        $('#homework-modal').removeClass('hidden').addClass('flex');
+        setTimeout(() => { $('#modal-content').removeClass('scale-95 opacity-0').addClass('scale-100 opacity-100'); }, 10);
+    }
+
+    function closeHomeworkModal() {
+        $('#modal-content').removeClass('scale-100 opacity-100').addClass('scale-95 opacity-0');
+        setTimeout(() => { $('#homework-modal').addClass('hidden').removeClass('flex'); }, 300);
+    }
+
+    $('#homeworkForm').on('submit', function(e) {
+        e.preventDefault();
+
+        const htmlContent = publishQuill.root.innerHTML;
+        const textContent = publishQuill.getText().trim();
+
+        if (textContent.length === 0 && !htmlContent.includes('<img')) {
+            tailwindSwal.fire({ icon: 'warning', title: '提示', text: '作业内容不能为空哦' });
+            return;
+        }
+
+        const selectedCourse = $('#courseSelect option:selected');
+
+        const payload = {
+            title: $('#title').val(),
+            content: htmlContent,
+            courseId: selectedCourse.val(),
+            courseName: selectedCourse.data('name'),
+            schoolClassId: $('#schoolClassSelect').val(),
+            grades: $('#gradesFormat').val()
+        };
+
+        closeHomeworkModal();
+        tailwindSwal.fire({ title: '发布中...', showConfirmButton: false, didOpen: () => { Swal.showLoading(); }});
+
+        $.ajax({
+            url: '/lixiaoyue/api/homeworkCreate/',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            data: JSON.stringify(payload),
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    tailwindSwal.fire({ icon: 'success', title: '发布成功', timer: 1500, showConfirmButton: false })
+                    .then(() => fetchHomeworkData(1));
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '发布失败', text: res.msg || '未知错误' });
+                }
+            },
+            error: function(xhr) {
+                if (xhr && xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                    tailwindSwal.fire({ icon: 'success', title: '发布成功', timer: 1500, showConfirmButton: false })
+                    .then(() => fetchHomeworkData(1));
+                    return;
+                }
+                tailwindSwal.fire({ icon: 'error', title: '网络异常', text: '无法连接到服务器。' });
+            }
+        });
+    });
+
+    // ================= 视图二：进入批改列表视图 =================
+    function enterSubmissionsView(homeworkId) {
+        activeHomeworkId = homeworkId;
+        $('#sub-homework-title').text('作业批阅记录');
+
+        const viewList = $('#view-homework-list');
+        const viewSubs = $('#view-submissions-list');
+
+        viewList.removeClass('translate-x-0 opacity-100').addClass('-translate-x-full opacity-0');
+
+        setTimeout(() => {
+            viewList.addClass('hidden');
+            viewSubs.removeClass('hidden').removeClass('absolute top-0 left-0 w-full');
+
+            setTimeout(() => {
+                viewSubs.removeClass('translate-x-full opacity-0').addClass('translate-x-0 opacity-100');
+                fetchSubmissions(1);
+            }, 50);
+        }, 300);
+    }
+
+    function backToHomeworkList() {
+        const viewList = $('#view-homework-list');
+        const viewSubs = $('#view-submissions-list');
+
+        viewSubs.removeClass('translate-x-0 opacity-100').addClass('translate-x-full opacity-0');
+
+        setTimeout(() => {
+            viewSubs.addClass('hidden absolute top-0 left-0 w-full');
+            viewList.removeClass('hidden');
+
+            setTimeout(() => {
+                viewList.removeClass('-translate-x-full opacity-0').addClass('translate-x-0 opacity-100');
+            }, 50);
+        }, 300);
+    }
+
+    function fetchSubmissions(page = 1) {
+        subCurrentPage = page;
+        const tbody = $('#submission-table-body');
+        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400"><i class="fas fa-spinner fa-spin text-2xl mb-3 text-emerald-500"></i><p class="text-sm font-medium">正在拉取学生提交数据...</p></td></tr>`);
+
+        $.ajax({
+            url: '/lixiaoyue/api/homeworkStudentGet/',
+            type: 'GET',
+            data: {
+                homeworkId: activeHomeworkId,
+                page: subCurrentPage,
+                size: pageSize,
+                search: subSearchKeyword,
+                status: subStatusFilter,
+                schoolClassId: subClassFilterVal
+            },
+            dataFilter: function(data) { return data.replace(/:\s*(\d{16,})/g, ':"$1"'); },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    $('#sub-count-badge').text(`共 ${res.data.total || 0} 份提交`);
+                    if (!res.data.records || res.data.records.length === 0) {
+                        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400 font-medium">未找到符合条件的提交记录</td></tr>`);
+                        $('#sub-pagination-container').addClass('hidden');
+                    } else {
+                        renderSubTable(res.data.records);
+                        renderSubPagination(res.data);
+                    }
+                } else {
+                    tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500 font-bold">获取失败：${res.msg || '未知错误'}</td></tr>`);
+                }
+            },
+            error: function() {
+                tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500 font-bold">网络异常，无法拉取数据</td></tr>`);
+            }
+        });
+    }
+
+    function renderSubTable(records) {
+        currentSubmissionsList = records;
+        let html = '';
+
+        records.forEach((item, index) => {
+            const status = parseInt(item.status) || 0;
+            let statusTag = '';
+            let gradeHtml = '';
+            let actionBtn = '';
+
+            if (status === 0) {
+                statusTag = `<span class="px-2.5 py-1 bg-red-50 text-red-600 rounded border border-red-200 text-xs font-bold">未完成</span>`;
+                gradeHtml = `<span class="text-slate-300">-</span>`;
+                actionBtn = `<button disabled class="px-4 py-2 rounded-xl text-slate-400 bg-slate-100 cursor-not-allowed text-xs font-bold shadow-sm">尚未提交</button>`;
+            } else if (status === 1) {
+                statusTag = `<span class="px-2.5 py-1 bg-amber-50 text-amber-600 rounded border border-amber-200 text-xs font-bold">AI已批改</span>`;
+                gradeHtml = `<span class="font-black text-amber-600 text-lg">${item.grades || '-'}</span>`;
+                actionBtn = `<button onclick="openGradeModal(${index})" class="px-4 py-2 rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 transition-colors text-xs font-bold shadow-md shadow-emerald-500/30 flex items-center gap-1.5"><i class="fas fa-marker"></i> 去确认</button>`;
+            } else {
+                statusTag = `<span class="px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded border border-emerald-200 text-xs font-bold">完成审核</span>`;
+                gradeHtml = `<span class="font-black text-emerald-600 text-lg">${item.grades || '-'}</span>`;
+                actionBtn = `<button onclick="openGradeModal(${index})" class="px-4 py-2 rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors text-xs font-bold shadow-sm flex items-center gap-1.5"><i class="fas fa-eye"></i> 查看</button>`;
+            }
+
+            html += `
+            <tr class="hover:bg-slate-50/60 transition-colors">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100"><i class="fas fa-user text-sm"></i></div>
+                        <div><div class="font-bold text-slate-800 text-base">${item.userName || item.nickname || '未知学生'}</div><div class="text-xs text-slate-400 font-mono mt-0.5">ID: ${item.userId || '未知'}</div></div>
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-sm font-medium text-slate-600">${item.gmtSubmit || '-'}</td>
+                <td class="px-6 py-4 text-center">${statusTag}</td>
+                <td class="px-6 py-4 text-center">${gradeHtml}</td>
+                <td class="px-6 py-4 text-center flex justify-center">
+                    ${actionBtn}
+                </td>
+            </tr>`;
+        });
+        $('#submission-table-body').html(html);
+    }
+
+    function renderSubPagination(data) {
+        const container = $('#sub-pagination-container');
+        if (data.pages <= 1 && data.current === 1) { container.addClass('hidden'); return; }
+        container.removeClass('hidden');
+        $('#sub-current-page-num').text(data.current);
+        $('#sub-total-pages-num').text(data.pages);
+        $('#sub-pagination-buttons').html(`
+            <button onclick="fetchSubmissions(${data.current - 1})" ${data.current <= 1 ? 'disabled' : ''} class="px-4 py-2 border border-slate-200 rounded-xl font-bold hover:bg-slate-50 disabled:opacity-50 text-sm shadow-sm transition-colors text-slate-700">上一页</button>
+            <button onclick="fetchSubmissions(${data.current + 1})" ${data.current >= data.pages ? 'disabled' : ''} class="px-4 py-2 border border-slate-200 rounded-xl font-bold hover:bg-slate-50 disabled:opacity-50 text-sm shadow-sm transition-colors text-slate-700">下一页</button>
+        `);
+    }
+
+    $('#sub-search-form').on('submit', e => { e.preventDefault(); subSearchKeyword = $('#subSearchInput').val().trim(); fetchSubmissions(1); });
+    $('#subStatusFilter').on('change', function() { subStatusFilter = $(this).val(); fetchSubmissions(1); });
+    $('#subClassFilter').on('change', function() { subClassFilterVal = $(this).val(); fetchSubmissions(1); });
+
+    // ================= 批改学生作业 (Modal) =================
+    function openGradeModal(index) {
+        const item = currentSubmissionsList[index];
+        const status = parseInt(item.status) || 0;
+
+        // 【已修复】精准绑定学生真实的 userId
+        $('#gradeOwnerId').val(item.userId);
+        $('#gradeHomeworkId').val(activeHomeworkId);
+        $('#grade-student-name').text(item.userName || item.nickname || '未知学生');
+        $('#grade-submit-time').text(item.gmtSubmit || '-');
+
+        // 处理附件的展示逻辑
+        if(item.file) {
+            $('#student-file-display').removeClass('hidden');
+            $('#no-attachment-msg').addClass('hidden');
+
+            // 提取文件名用于展示
+            const urlParts = item.file.split('/');
+            const fileName = urlParts[urlParts.length - 1] || '附件文件';
+            $('#student-file-name').text(fileName);
+
+            $('#student-file-link').attr('href', item.file);
+            $('#student-file-size').text(item.size || '未知大小');
+        } else {
+            $('#student-file-display').addClass('hidden');
+            $('#no-attachment-msg').removeClass('hidden');
+        }
+
+        $('#gradeInput').val(item.grades || '');
+        $('#remarkInput').val(item.remark || '');
+
+        if (status === 1) {
+            $('#gradeInput').prop('readonly', false).removeClass('bg-slate-50 cursor-not-allowed text-slate-500');
+            $('#remarkInput').prop('readonly', false).removeClass('bg-slate-50 cursor-not-allowed text-slate-500');
+            $('#gradeSubmitBtn').removeClass('hidden');
+        } else {
+            $('#gradeInput').prop('readonly', true).addClass('bg-slate-50 cursor-not-allowed text-slate-500');
+            $('#remarkInput').prop('readonly', true).addClass('bg-slate-50 cursor-not-allowed text-slate-500');
+            $('#gradeSubmitBtn').addClass('hidden');
+        }
+
+        $('#grade-modal').removeClass('hidden').addClass('flex');
+        setTimeout(() => { $('#grade-modal-content').removeClass('scale-95 opacity-0').addClass('scale-100 opacity-100'); }, 10);
+    }
+
+    function closeGradeModal() {
+        $('#grade-modal-content').removeClass('scale-100 opacity-100').addClass('scale-95 opacity-0');
+        setTimeout(() => { $('#grade-modal').addClass('hidden').removeClass('flex'); }, 300);
+    }
+
+    $('#gradeForm').on('submit', function(e) {
+        e.preventDefault();
+
+        const payload = {
+            ownerId: $('#gradeOwnerId').val(),
+            homeworkId: $('#gradeHomeworkId').val(),
+            grades: $('#gradeInput').val(),
+            remark: $('#remarkInput').val()
+        };
+
+        closeGradeModal();
+        tailwindSwal.fire({ title: '保存确认中...', showConfirmButton: false, didOpen: () => { Swal.showLoading(); } });
+
+        $.ajax({
+            url: '/lixiaoyue/api/homeworkCheak/',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            data: JSON.stringify(payload),
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    tailwindSwal.fire({ icon: 'success', title: '批改完成！', text: '成绩与评语已入库。', confirmButtonText: '确定' })
+                    .then(() => { fetchSubmissions(subCurrentPage); });
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '保存失败', text: res.msg || '未知错误' });
+                }
+            },
+            error: function(xhr) {
+                if (xhr && xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                    tailwindSwal.fire({ icon: 'success', title: '审核完成！', text: '成绩与评语已入库。', confirmButtonText: '确定' })
+                    .then(() => { fetchSubmissions(subCurrentPage); });
+                    return;
+                }
+                tailwindSwal.fire({ icon: 'error', title: '网络异常', text: '无法连接到服务器。' });
+            }
+        });
+    });
+</script>
+
+<style>
+    .swal2-container { z-index: 10000 !important; display: grid !important; place-items: center !important; }
+    .swal2-popup { font-family: inherit !important; margin: 0 auto !important; }
+    .swal2-icon, .swal2-icon * { box-sizing: content-box !important; }
+    .swal2-icon::before, .swal2-icon::after { box-sizing: content-box !important; }
+
+    .overflow-hidden { overflow-x: hidden; }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.4s ease-out forwards; }
+</style>
+{% endblock %}

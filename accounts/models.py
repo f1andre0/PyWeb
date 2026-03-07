@@ -7,14 +7,26 @@ from django.conf import settings
 
 
 class WebUser(AbstractUser):
+
+    ROLE_UNDEFINED = 'undefined'
+    ROLE_STUDENT = 'student'
+    ROLE_TEACHER = 'teacher'
+    ROLE_CHOICES = (
+        (ROLE_STUDENT, '学生'),
+        (ROLE_TEACHER, '老师'),
+        (ROLE_UNDEFINED, '未定义'),
+    )
+
     nickname = models.CharField('昵称', max_length=100, blank=True)
     creation_time = models.DateTimeField('创建时间', default=now)
     last_modify_time = models.DateTimeField('最后修改日期', default=now)
     source = models.CharField('注册源', max_length=100, blank=True)
-    # avatar = models.ImageField("用户头像", upload_to='avatar/', null=True, blank=True)
+    # avatar = models.ImageField("用户头像", upload_to='avatar/', null=True, blank=True)  # 本地存储
     description = models.TextField("个人简介", blank=True)
     currentTitle = models.CharField('当前职位', max_length=100, blank=True)
-    avatar = models.URLField("用户头像", max_length=500, blank=True, null=True)
+    avatar = models.URLField("用户头像", max_length=500, blank=True, null=True)  # 图床URL
+
+    role = models.CharField('用户身份', max_length=20, choices=ROLE_CHOICES, default=ROLE_UNDEFINED)
 
     def __str__(self):
         return self.username or self.email
@@ -27,6 +39,15 @@ class WebUser(AbstractUser):
         site = get_current_site().domain
         scheme = 'https' if not settings.DEBUG else 'http'
         return f"{scheme}://{site}{self.get_absolute_url()}"
+
+    @property
+    def is_student(self):
+        return self.role == self.ROLE_STUDENT
+
+    @property
+    def is_teacher(self):
+        return self.role == self.ROLE_TEACHER
+
 
     class Meta:
         ordering = ['-id']
@@ -169,3 +190,47 @@ class ProjectExperience(models.Model):
 
     class Meta:
         ordering = ['-id']
+
+class StudentProfile(models.Model):
+    # related_name='student_profile' user.student_profile 反向查询
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='student_profile',
+        verbose_name="关联用户"
+    )
+
+    scode = models.BigIntegerField('对接id', null=True, blank=True)
+    student_name = models.CharField("名称", max_length=100,default="游客")
+    student_id = models.CharField('学号', max_length=20, unique=True, blank=True, null=True)
+    college = models.CharField('学院', max_length=100, blank=True)
+    major = models.CharField('专业', max_length=100, blank=True)
+    enrollment_year = models.IntegerField('入学年份', null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user.nickname or self.user.username} - 学生信息"
+
+    class Meta:
+        verbose_name = '学生档案'
+        verbose_name_plural = verbose_name
+
+class TeacherProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='teacher_profile',
+        verbose_name="关联用户"
+    )
+
+    scode = models.BigIntegerField('对接id', null=True, blank=True)
+    teacher_name = models.CharField("名称", max_length=100,default="游客")
+    employee_id = models.CharField('工号', max_length=20, unique=True)
+    department = models.CharField('所属院系', max_length=100)
+    title = models.CharField('职称', max_length=50, blank=True)
+
+    def __str__(self):
+        return f"{self.user.nickname or self.user.username} - 教师信息"
+
+    class Meta:
+        verbose_name = '教师档案'
+        verbose_name_plural = verbose_name

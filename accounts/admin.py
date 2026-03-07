@@ -1,10 +1,10 @@
 from django import forms
 from django.contrib.auth.admin import UserAdmin
-
+from django.contrib import admin
 from django.contrib.auth.forms import UserChangeForm
 from django.contrib.auth.forms import UsernameField
 
-from .models import WebUser
+from .models import WebUser,StudentProfile,TeacherProfile
 
 class UserCreationForm(forms.ModelForm):
     """
@@ -46,11 +46,25 @@ class WebUserChangeForm(UserChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+   # 拓展表内联
+class StudentProfileInline(admin.StackedInline):
+    model = StudentProfile
+    can_delete = False
+    verbose_name = '学生详细档案'
+    verbose_name_plural = '学生详细档案'
+
+class TeacherProfileInline(admin.StackedInline):
+    model = TeacherProfile
+    can_delete = False
+    verbose_name = '教师详细档案'
+    verbose_name_plural = '教师详细档案'
+
 class WebUserAdmin(UserAdmin):
     form = WebUserChangeForm
     add_form = UserCreationForm
     list_display = (
         'id',
+        'role',
         'nickname',
         'username',
         'email',
@@ -60,13 +74,14 @@ class WebUserAdmin(UserAdmin):
     )
     list_display_links = ('id', 'username')
 
-    
+    list_filter = ('role', 'is_staff', 'is_superuser', 'is_active')
+
     ordering = ('-id',)
     search_fields = ('username', 'nickname', 'email')
 
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
-        ('Personal info', {'fields': ('nickname', 'email')}),
+        ('Personal info', {'fields': ('nickname', 'email','role')}),
         ('Permissions', {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
         }),
@@ -81,5 +96,28 @@ class WebUserAdmin(UserAdmin):
         }),
     )
 
+    def get_inlines(self, request, obj=None):
+        if not obj:
+            return []
+        if obj.role == WebUser.ROLE_STUDENT:
+            return [StudentProfileInline]
+        elif obj.role == WebUser.ROLE_TEACHER:
+            return [TeacherProfileInline]
+        return []
+
+
 from LGweb.admin_site import admin_site
+
+@admin.register(StudentProfile, site=admin_site)
+class StudentProfileAdmin(admin.ModelAdmin):
+    # 将 class_name 替换为 college 和 major
+    list_display = ('user', 'student_id', 'college', 'major', 'enrollment_year')
+    search_fields = ('user__username', 'student_id', 'college', 'major')
+    list_filter = ('college', 'major', 'enrollment_year')
+
+@admin.register(TeacherProfile, site=admin_site)
+class TeacherProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'employee_id', 'department')
+    search_fields = ('user__username', 'employee_id')
+
 admin_site.register(WebUser, WebUserAdmin)

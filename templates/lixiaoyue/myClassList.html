@@ -1,0 +1,448 @@
+{% extends 'interfaces/interface_base.html' %}
+{% load static %}
+
+{% block title %}班级管理 | AI职造师{% endblock %}
+
+{% block page_title %}班级管理{% endblock %}
+
+{% block main-content %}
+<div class="max-w-7xl mx-auto relative overflow-hidden animate-fade-in-up min-h-[600px]">
+
+    <div id="view-class-list" class="transition-all duration-300 transform translate-x-0 opacity-100">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 mb-8">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white shadow-lg shadow-brand-500/30">
+                    <i class="fas fa-chalkboard-teacher text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">班级列表</h2>
+                    <div class="text-xs text-slate-500 font-medium mt-0.5" id="total-count-badge">
+                        正在加载统计...
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+                <form id="search-form" class="relative group w-full sm:w-80">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                        <i class="fas fa-search text-slate-400 group-focus-within:text-brand-500 transition-colors duration-300"></i>
+                    </div>
+                    <input type="text" id="searchInput" name="search" placeholder="输入班级名称或课程..."
+                           class="w-full pl-11 pr-20 py-2.5 bg-slate-50 hover:bg-white border border-slate-200 rounded-full text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 transition-all shadow-sm placeholder-slate-400">
+                    <button type="submit" class="absolute inset-y-1 right-1 px-4 bg-brand-50 text-brand-600 hover:bg-brand-600 hover:text-white rounded-full text-xs font-bold transition-all duration-300">
+                        搜索
+                    </button>
+                </form>
+
+                <button onclick="openCreateClassModal()" class="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-gradient-to-r from-brand-500 to-brand-600 text-white rounded-full hover:from-brand-600 hover:to-brand-700 transition-all duration-300 shadow-md shadow-brand-500/30 hover:shadow-lg hover:shadow-brand-500/40 hover:-translate-y-0.5 font-medium shrink-0">
+                    <i class="fas fa-plus-circle text-lg opacity-90"></i>
+                    <span>新建班级</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden relative">
+            <div class="overflow-x-auto min-h-[350px]">
+                <table class="w-full text-left text-sm text-slate-600 whitespace-nowrap">
+                    <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-medium">
+                        <tr>
+                            <th class="px-6 py-4">班级名称</th>
+                            <th class="px-6 py-4">所属课程</th>
+                            <th class="px-6 py-4">责任教师</th>
+                            <th class="px-6 py-4 text-center">学生人数</th>
+                            <th class="px-6 py-4 text-center">状态</th>
+                            <th class="px-6 py-4">创建时间</th>
+                            <th class="px-6 py-4 text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="class-table-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-4 border-t border-slate-200 flex items-center justify-between bg-slate-50/50 hidden" id="pagination-container">
+                <span class="text-sm text-slate-500">
+                    第 <span class="font-bold text-brand-600" id="current-page-num">1</span> 页 / 共 <span id="total-pages-num">1</span> 页
+                </span>
+                <div class="flex items-center gap-1.5" id="pagination-buttons">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-class-members" class="transition-all duration-300 transform translate-x-full opacity-0 hidden absolute top-0 left-0 w-full pb-10">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 mb-8">
+            <div>
+                <button onclick="closeMembersView()" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-brand-600 transition-colors mb-3 focus:outline-none">
+                    <i class="fas fa-arrow-left"></i> 返回班级列表
+                </button>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center text-lg">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800 tracking-tight" id="member-class-name">加载中...</h2>
+                        <div class="text-xs text-slate-500 font-medium mt-0.5" id="members-count-badge">学生名单</div>
+                    </div>
+                </div>
+            </div>
+
+            <form id="search-members-form" class="relative group w-full sm:w-72">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                    <i class="fas fa-search text-slate-400 group-focus-within:text-emerald-500 transition-colors duration-300"></i>
+                </div>
+                <input type="text" id="searchMemberInput" placeholder="搜索学生姓名或学号..."
+                       class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200 rounded-full text-sm focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all shadow-sm placeholder-slate-400">
+            </form>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden relative">
+            <div class="overflow-x-auto min-h-[350px]">
+                <table class="w-full text-left text-sm text-slate-600 whitespace-nowrap">
+                    <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-medium">
+                        <tr>
+                            <th class="px-6 py-4">学生信息</th>
+                            <th class="px-6 py-4">学号</th>
+                            <th class="px-6 py-4">年龄</th>
+                            <th class="px-6 py-4">联系电话</th>
+                            <th class="px-6 py-4">电子邮箱</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="members-table-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-4 border-t border-slate-200 flex items-center justify-between bg-slate-50/50 hidden" id="members-pagination-container">
+                <span class="text-sm text-slate-500">
+                    第 <span class="font-bold text-emerald-600" id="members-current-page">1</span> 页
+                </span>
+                <div class="flex items-center gap-1.5" id="members-pagination-buttons">
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div id="create-class-modal" class="fixed inset-0 z-[3000] hidden items-center justify-center transition-all duration-300">
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeCreateModal()"></div>
+
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md relative z-10 transform transition-all duration-300 scale-95 opacity-0" id="modal-content">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-3xl">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center">
+                    <i class="fas fa-plus"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">创建新班级</h3>
+            </div>
+            <button onclick="closeCreateModal()" class="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="createClassForm" class="p-6 space-y-5">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">班级名称 <span class="text-red-500">*</span></label>
+                <input type="text" id="schoolClassName" name="schoolClassName" required
+                       class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"
+                       placeholder="例如：软件工程2401班">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">选择所属课程 <span class="text-red-500">*</span></label>
+                <select id="courseSelect" name="courseId" required
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                    <option value="" disabled selected>正在加载课程列表...</option>
+                </select>
+            </div>
+
+            <div class="flex gap-4">
+                <div class="flex-1">
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">人数上限 <span class="text-red-500">*</span></label>
+                    <input type="number" id="stuNum" name="stuNum" min="1" value="50" required
+                           class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                </div>
+                <div class="flex-1">
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">初始状态</label>
+                    <select id="status" name="status" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                        <option value="0" selected>🟢 开设中</option>
+                        <option value="1">⚪ 已关闭</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-2 flex gap-3">
+                <button type="button" onclick="closeCreateModal()" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800 font-medium transition-colors">取消</button>
+                <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 font-medium transition-colors shadow-sm focus:ring-4 focus:ring-brand-500/20">确认创建</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    const tailwindSwal = Swal.mixin({
+        buttonsStyling: false,
+        customClass: {
+            popup: 'rounded-2xl shadow-xl border border-slate-100 p-4 relative z-[10000]',
+            title: 'text-lg font-bold text-slate-800',
+            htmlContainer: 'text-sm text-slate-500',
+            confirmButton: 'bg-brand-600 text-white px-6 py-2 rounded-xl hover:bg-brand-700 transition-colors font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 mx-2',
+            cancelButton: 'bg-slate-100 text-slate-600 px-6 py-2 rounded-xl hover:bg-slate-200 transition-colors font-medium focus:outline-none focus:ring-2 focus:ring-slate-400 mx-2',
+            actions: 'mt-4'
+        }
+    });
+
+    // ================= 状态管理 =================
+    let currentPage = 1;
+    const pageSize = 10;
+    let currentSearchKeyword = '';
+
+    let membersCurrentPage = 1;
+    let currentMembersClassId = null;
+    let currentMembersSearch = '';
+
+    // ================= 1. 动态加载课程列表 =================
+    function fetchCourseOptions() {
+        const select = $('#courseSelect');
+        $.ajax({
+            url: '/lixiaoyue/api/myClassListGetId/',
+            type: 'GET',
+            // 【修补漏洞】：加上大整数防截断拦截器
+            dataFilter: function(data) {
+                return data.replace(/:\s*(\d{16,})/g, ':"$1"');
+            },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200) {
+                    let options = '<option value="" disabled selected>请选择所属课程</option>';
+                    (res.data || []).forEach(c => {
+                        options += `<option value="${c.id}" data-name="${c.courseName}">${c.courseName}</option>`;
+                    });
+                    select.html(options);
+                } else {
+                    select.html('<option value="">获取课程失败</option>');
+                }
+            },
+            error: function() {
+                select.html('<option value="">网络异常，无法加载课程</option>');
+            }
+        });
+    }
+
+    // ================= 2. 班级列表 (视图一) =================
+    function fetchClassData(page = 1) {
+        currentPage = page;
+        const tbody = $('#class-table-body');
+        tbody.html(`<tr><td colspan="7" class="px-6 py-16 text-center text-slate-400"><i class="fas fa-circle-notch fa-spin text-4xl mb-4 text-brand-500"></i><p class="font-medium">正在获取班级数据...</p></td></tr>`);
+
+        $.ajax({
+            url: '/lixiaoyue/api/myClassListGet/',
+            type: 'GET',
+            data: { page: currentPage, size: pageSize, search: currentSearchKeyword },
+            dataFilter: function(data) { return data.replace(/:\s*(\d{16,})/g, ':"$1"'); },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    if (!res.data || !res.data.records || res.data.records.length === 0) {
+                        tbody.html(`<tr><td colspan="7" class="px-6 py-16 text-center text-slate-400">未找到符合条件的班级</td></tr>`);
+                        $('#pagination-container').addClass('hidden');
+                        $('#total-count-badge').html(`共 <span class="font-bold text-brand-600">0</span> 个班级`);
+                    } else {
+                        renderTable(res.data);
+                        renderPagination(res.data);
+                    }
+                } else {
+                    tbody.html(`<tr><td colspan="7" class="px-6 py-16 text-center text-red-500">加载失败：${res.msg}</td></tr>`);
+                }
+            },
+            error: function(xhr) {
+                if (xhr && xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                    renderTable(xhr.responseJSON.data);
+                    renderPagination(xhr.responseJSON.data);
+                    return;
+                }
+                tbody.html(`<tr><td colspan="7" class="px-6 py-16 text-center text-red-500">网络连接异常</td></tr>`);
+            }
+        });
+    }
+
+    function renderTable(data) {
+        const tbody = $('#class-table-body');
+        $('#total-count-badge').html(`共 <span class="font-bold text-brand-600">${data.total || 0}</span> 个班级`);
+        let html = '';
+        data.records.forEach(item => {
+            const statusTag = (item.status === 0 || item.status === '0')
+                ? `<span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold border border-emerald-100/50">开设中</span>`
+                : `<span class="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-bold border border-slate-200">已关闭</span>`;
+
+            html += `
+            <tr class="hover:bg-brand-50/40 transition-colors group">
+                <td class="px-6 py-4 font-bold text-slate-800">${item.schoolClassName || '-'}</td>
+                <td class="px-6 py-4 font-medium text-slate-600">${item.courseName || '-'}</td>
+                <td class="px-6 py-4 text-sm">${item.dutyUserName || '未指定'}</td>
+                <td class="px-6 py-4 text-center font-bold text-brand-600">${item.stuCount || 0} <span class="text-slate-300 font-normal">/ ${item.stuNum || 0}</span></td>
+                <td class="px-6 py-4 text-center">${statusTag}</td>
+                <td class="px-6 py-4 text-slate-400 text-xs">${item.gmtCreate || '-'}</td>
+                <td class="px-6 py-4 text-center">
+                    <button onclick="openMembersView('${item.id}', '${item.schoolClassName}')" class="w-8 h-8 rounded-xl text-emerald-600 bg-emerald-50 hover:bg-emerald-500 hover:text-white transition-all shadow-sm">
+                        <i class="fas fa-users"></i>
+                    </button>
+                </td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+
+    function renderPagination(data) {
+        const container = $('#pagination-container');
+        const totalPages = data.pages || Math.ceil(data.total / (data.size || 10));
+        if (totalPages <= 1) { container.addClass('hidden'); return; }
+        container.removeClass('hidden');
+        $('#current-page-num').text(data.current);
+        $('#total-pages-num').text(totalPages);
+        $('#pagination-buttons').html(`
+            <button onclick="fetchClassData(${data.current - 1})" ${data.current <= 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-200 bg-white disabled:opacity-50"><i class="fas fa-chevron-left text-xs"></i></button>
+            <button onclick="fetchClassData(${data.current + 1})" ${data.current >= totalPages ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-200 bg-white disabled:opacity-50"><i class="fas fa-chevron-right text-xs"></i></button>
+        `);
+    }
+
+    // ================= 3. 班级成员 (视图二) =================
+    function generateDefaultAvatar(name) {
+        const colors = ['bg-emerald-500', 'bg-blue-500', 'bg-indigo-500', 'bg-violet-500', 'bg-rose-500', 'bg-amber-500'];
+        const bgColor = colors[(name ? name.length : 0) % colors.length];
+        return `<div class="w-9 h-9 rounded-full ${bgColor} text-white flex items-center justify-center text-sm font-bold shrink-0">${name ? name.charAt(0).toUpperCase() : '?'}</div>`;
+    }
+
+    function openMembersView(classId, className) {
+        currentMembersClassId = classId;
+        $('#member-class-name').text(className);
+        const viewList = $('#view-class-list'), viewMembers = $('#view-class-members');
+        viewList.removeClass('translate-x-0 opacity-100').addClass('-translate-x-full opacity-0');
+        setTimeout(() => {
+            viewList.addClass('hidden');
+            viewMembers.removeClass('hidden').removeClass('absolute top-0 left-0 w-full');
+            setTimeout(() => { viewMembers.removeClass('translate-x-full opacity-0').addClass('translate-x-0 opacity-100'); fetchMembersData(1); }, 50);
+        }, 300);
+    }
+
+    function closeMembersView() {
+        const viewList = $('#view-class-list'), viewMembers = $('#view-class-members');
+        viewMembers.removeClass('translate-x-0 opacity-100').addClass('translate-x-full opacity-0');
+        setTimeout(() => {
+            viewMembers.addClass('hidden absolute top-0 left-0 w-full');
+            viewList.removeClass('hidden');
+            setTimeout(() => { viewList.removeClass('-translate-x-full opacity-0').addClass('translate-x-0 opacity-100'); }, 50);
+        }, 300);
+    }
+
+    function fetchMembersData(page = 1) {
+        membersCurrentPage = page;
+        const tbody = $('#members-table-body');
+        tbody.html(`<tr><td colspan="5" class="px-6 py-16 text-center text-slate-400"><i class="fas fa-spinner fa-spin text-3xl mb-3 text-emerald-500"></i><p>加载中...</p></td></tr>`);
+        $.ajax({
+            url: '/lixiaoyue/api/myClassListGetStudent/',
+            type: 'GET',
+            data: { classId: currentMembersClassId, page: membersCurrentPage, size: pageSize, search: currentMembersSearch },
+            dataFilter: function(data) { return data.replace(/:\s*(\d{16,})/g, ':"$1"'); },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200) {
+                    $('#members-count-badge').text(`共 ${res.data.total || 0} 名学生`);
+                    renderMembersTable(res.data);
+                    renderMembersPagination(res.data);
+                }
+            }
+        });
+    }
+
+    function renderMembersTable(data) {
+        const tbody = $('#members-table-body');
+        if (!data.records || data.records.length === 0) { tbody.html('<tr><td colspan="5" class="py-16 text-center text-slate-400">暂无学生</td></tr>'); return; }
+        let html = '';
+        data.records.forEach(item => {
+            const name = item.nickname || item.username || '未知';
+            const avatar = item.avatar ? `<img src="${item.avatar}" class="w-9 h-9 rounded-full object-cover shrink-0">` : generateDefaultAvatar(name);
+            html += `<tr><td class="px-6 py-4 flex items-center gap-3">${avatar}<div><div class="font-bold">${name}</div><div class="text-xs text-slate-400">@${item.username}</div></div></td><td class="px-6 py-4 font-mono">${item.stuID || '-'}</td><td class="px-6 py-4">${item.age || '-'}岁</td><td class="px-6 py-4">${item.phone || '-'}</td><td class="px-6 py-4">${item.email || '-'}</td></tr>`;
+        });
+        tbody.html(html);
+    }
+
+    function renderMembersPagination(data) {
+        const container = $('#members-pagination-container');
+        const totalPages = Math.ceil(data.total / (data.size || 10));
+        if (totalPages <= 1) { container.addClass('hidden'); return; }
+        container.removeClass('hidden');
+        $('#members-current-page').text(data.current);
+        $('#members-pagination-buttons').html(`
+            <button onclick="fetchMembersData(${data.current - 1})" ${data.current <= 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-200 bg-white disabled:opacity-50"><i class="fas fa-chevron-left text-xs"></i></button>
+            <button onclick="fetchMembersData(${data.current + 1})" ${data.current >= totalPages ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-200 bg-white disabled:opacity-50"><i class="fas fa-chevron-right text-xs"></i></button>
+        `);
+    }
+
+    // ================= 4. 创建班级模态框 =================
+    function openCreateClassModal() {
+        $('#create-class-modal').removeClass('hidden').addClass('flex');
+        fetchCourseOptions();
+        setTimeout(() => { $('#modal-content').removeClass('scale-95 opacity-0').addClass('scale-100 opacity-100'); }, 10);
+    }
+
+    function closeCreateModal() {
+        $('#modal-content').removeClass('scale-100 opacity-100').addClass('scale-95 opacity-0');
+        setTimeout(() => { $('#create-class-modal').addClass('hidden').removeClass('flex'); $('#createClassForm')[0].reset(); }, 300);
+    }
+
+    $('#createClassForm').on('submit', function(e) {
+        e.preventDefault();
+        const selected = $('#courseSelect option:selected');
+
+        // 【修补漏洞】：删掉 parseInt，用原汁原味的字符串，确保长ID安全抵达后端
+        const payload = {
+            schoolClassName: $('#schoolClassName').val(),
+            courseId: selected.val(),
+            courseName: selected.data('name'),
+            stuNum: parseInt($('#stuNum').val()),
+            status: parseInt($('#status').val())
+        };
+
+        closeCreateModal();
+        tailwindSwal.fire({ title: '正在创建...', didOpen: () => { Swal.showLoading(); }});
+
+        $.ajax({
+            url: '/lixiaoyue/api/myClassListCreate/',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            data: JSON.stringify(payload),
+            success: function(res) {
+                if (res.code === 0 || res.code === 200) {
+                    tailwindSwal.fire({ icon: 'success', title: '创建成功' }).then(() => fetchClassData(1));
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '创建失败', text: res.msg });
+                }
+            },
+            error: function(xhr) {
+                if (xhr.responseJSON && (xhr.responseJSON.code === 200 || xhr.responseJSON.code === 0)) {
+                    tailwindSwal.fire({ icon: 'success', title: '创建成功' }).then(() => fetchClassData(1));
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '错误', text: xhr.responseJSON ? xhr.responseJSON.msg : '网络错误' });
+                }
+            }
+        });
+    });
+
+    $(document).ready(function() { fetchClassData(1); });
+    $('#search-form').on('submit', function(e) { e.preventDefault(); currentSearchKeyword = $('#searchInput').val().trim(); fetchClassData(1); });
+    $('#search-members-form').on('submit', function(e) { e.preventDefault(); currentMembersSearch = $('#searchMemberInput').val().trim(); fetchMembersData(1); });
+</script>
+
+<style>
+    .swal2-container { z-index: 10000 !important; display: grid !important; place-items: center !important; }
+    .swal2-popup { font-family: inherit !important; margin: 0 auto !important; }
+    .swal2-icon, .swal2-icon * { box-sizing: content-box !important; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+</style>
+{% endblock %}

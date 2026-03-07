@@ -1,0 +1,402 @@
+{% extends 'interfaces/interface_base.html' %} 
+{% load static %}
+
+{% block title %}我的班级 | AI职造师{% endblock %}
+
+{% block page_title %}我的班级{% endblock %}
+
+{% block main-content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in-up relative overflow-hidden">
+
+    <div id="view-class-list" class="transition-all duration-300 transform translate-x-0 opacity-100">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                    <i class="fas fa-user-graduate text-blue-600"></i> 我的班级
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">这里是你当前参与的所有课程班级。</p>
+            </div>
+            <div class="w-full md:w-72">
+                <form id="search-class-form" class="relative">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                        <i class="fas fa-search text-slate-400"></i>
+                    </div>
+                    <input type="text" id="searchClassInput" placeholder="搜索班级或课程名称..."
+                           class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all shadow-sm placeholder-slate-400">
+                </form>
+            </div>
+        </div>
+
+        <div id="class-loading-state" class="py-20 text-center text-slate-400 hidden">
+            <i class="fas fa-circle-notch fa-spin text-4xl mb-4 text-blue-500"></i>
+            <p class="font-medium">正在拉取班级列表...</p>
+        </div>
+
+        <div id="my-classes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+
+        <div id="class-empty-state" class="py-20 text-center text-slate-400 hidden bg-white rounded-2xl border border-slate-100 shadow-sm mt-6">
+            <i class="fas fa-box-open text-4xl mb-3 text-slate-200"></i>
+            <p>你还没有加入任何班级哦，去“班级广场”看看吧</p>
+        </div>
+
+        <div class="mt-8 flex items-center justify-between bg-white px-6 py-4 rounded-xl border border-slate-100 shadow-sm hidden" id="class-pagination-container">
+            <span class="text-sm text-slate-500">
+                第 <span class="font-bold text-blue-600" id="class-current-page-num">1</span> / <span id="class-total-pages-num">1</span> 页
+            </span>
+            <div class="flex items-center gap-2" id="class-pagination-buttons">
+                </div>
+        </div>
+    </div>
+
+    <div id="view-classmates" class="transition-all duration-300 transform translate-x-full opacity-0 hidden absolute top-0 left-0 w-full px-4 sm:px-6 lg:px-8 py-6">
+
+        <div class="mb-6">
+            <button onclick="backToClassList()" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-blue-600 transition-colors mb-4 focus:outline-none">
+                <i class="fas fa-arrow-left"></i> 返回我的班级
+            </button>
+
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                        <i class="fas fa-address-book text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800 tracking-tight" id="current-class-name">加载中...</h2>
+                        <div class="text-xs text-slate-500 mt-0.5" id="classmates-count-badge">
+                            同学列表拉取中...
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                    <form id="search-student-form" class="relative w-full sm:w-64">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                            <i class="fas fa-search text-slate-400"></i>
+                        </div>
+                        <input type="text" id="searchStudentInput" placeholder="搜索同学姓名或学号..."
+                               class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm placeholder-slate-400">
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto min-h-[400px]">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-3.5 font-medium">同学信息</th>
+                            <th class="px-6 py-3.5 font-medium">学号</th>
+                            <th class="px-6 py-3.5 font-medium">年龄</th>
+                            <th class="px-6 py-3.5 font-medium">联系电话</th>
+                            <th class="px-6 py-3.5 font-medium">电子邮箱</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-600" id="classmates-table-body">
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="student-pagination-container">
+                <span class="text-sm text-slate-500">
+                    第 <span class="font-medium text-slate-800" id="student-current-page-num">1</span> / <span id="student-total-pages-num">1</span> 页
+                </span>
+                <div class="flex items-center gap-2" id="student-pagination-buttons">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // ================= SweetAlert2 大厂风格 =================
+    const tailwindSwal = Swal.mixin({
+        buttonsStyling: false,
+        customClass: {
+            popup: 'rounded-2xl shadow-2xl border border-slate-100 p-2',
+            title: 'text-lg font-bold text-slate-800 pt-4',
+            htmlContainer: 'text-sm text-slate-500',
+            confirmButton: 'bg-blue-600 text-white px-6 py-2.5 rounded-xl hover:bg-blue-700 transition-colors font-medium text-sm mx-1.5 shadow-sm',
+            actions: 'mt-6 mb-2'
+        }
+    });
+
+    // ================= 状态管理 =================
+    let currentActiveClassId = null; // 当前正在查看的班级ID
+
+    let classPage = 1;
+    const classPageSize = 12;
+    let classSearchKeyword = '';
+
+    let classmatePage = 1;
+    const studentPageSize = 10;
+    let studentSearchKeyword = '';
+
+    // ================= 视图一：拉取并渲染班级列表 =================
+    function fetchMyClasses(page = 1) {
+        classPage = page;
+        $('#my-classes-grid').empty();
+        $('#class-empty-state').addClass('hidden');
+        $('#class-pagination-container').addClass('hidden');
+        $('#class-loading-state').removeClass('hidden');
+
+        $.ajax({
+            url: '/lixiaoyue/api/myClassGet/',
+            type: 'GET',
+            data: {
+                page: classPage,
+                size: classPageSize,
+                search: classSearchKeyword
+            },
+            // 【保护】：防止长整型 ID 在解析时丢失精度
+            dataFilter: function(data) {
+                return data.replace(/:\s*(\d{16,})/g, ':"$1"');
+            },
+            success: function(res) {
+                $('#class-loading-state').addClass('hidden');
+
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    if (!res.data || !res.data.records || res.data.records.length === 0) {
+                        $('#class-empty-state').removeClass('hidden');
+                    } else {
+                        renderClassCards(res.data.records);
+                        renderClassPagination(res.data);
+                    }
+                } else {
+                    tailwindSwal.fire({ icon: 'error', title: '加载失败', text: res.msg || '获取班级列表失败' });
+                    $('#class-empty-state').removeClass('hidden');
+                }
+            },
+            error: function() {
+                $('#class-loading-state').addClass('hidden');
+                $('#class-empty-state').removeClass('hidden');
+                tailwindSwal.fire({ icon: 'error', title: '网络异常', text: '无法连接到服务器拉取班级列表' });
+            }
+        });
+    }
+
+    function renderClassCards(records) {
+        const container = $('#my-classes-grid');
+        let html = '';
+
+        records.forEach(item => {
+            html += `
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-blue-100 transition-all duration-300 flex flex-col group transform hover:-translate-y-1">
+                <div class="p-6 border-b border-slate-50 flex-1">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-laptop-code"></i>
+                    </div>
+                    <h3 class="text-slate-800 font-bold text-lg mb-1 truncate" title="${item.schoolClassName || '-'}">${item.schoolClassName || '-'}</h3>
+                    <p class="text-sm text-slate-500 font-medium truncate" title="${item.courseName || '-'}">${item.courseName || '-'}</p>
+
+                    <div class="mt-4 flex items-center gap-4 text-xs text-slate-400">
+                        <span title="授课教师"><i class="fas fa-chalkboard-teacher text-slate-300"></i> ${item.dutyUserName || '未分配导师'}</span>
+                        <span title="班级人数"><i class="fas fa-users text-slate-300"></i> ${item.stuCount || 0}人</span>
+                    </div>
+                </div>
+                <div class="p-4 bg-slate-50 rounded-b-2xl">
+                    <button onclick="enterClass('${item.id}', '${item.schoolClassName || '未知班级'}')" class="w-full py-2 rounded-xl bg-blue-600 text-white font-medium text-sm hover:bg-blue-700 transition-colors shadow-sm flex items-center justify-center gap-2">
+                        进入班级 <i class="fas fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+            </div>`;
+        });
+        container.html(html);
+    }
+
+    function renderClassPagination(data) {
+        const container = $('#class-pagination-container');
+        if (data.pages <= 1 && data.current === 1) {
+            container.addClass('hidden');
+            return;
+        }
+        container.removeClass('hidden');
+        $('#class-current-page-num').text(data.current);
+        $('#class-total-pages-num').text(data.pages);
+
+        const btnPrevDisabled = data.current <= 1 ? 'disabled' : '';
+        const btnNextDisabled = data.current >= data.pages ? 'disabled' : '';
+
+        $('#class-pagination-buttons').html(`
+            <button onclick="fetchMyClasses(${data.current - 1})" ${btnPrevDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">上一页</button>
+            <button onclick="fetchMyClasses(${data.current + 1})" ${btnNextDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">下一页</button>
+        `);
+    }
+
+    $('#search-class-form').on('submit', function(e) {
+        e.preventDefault();
+        classSearchKeyword = $('#searchClassInput').val().trim();
+        fetchMyClasses(1);
+    });
+
+    // ================= 视图切换动画 =================
+    function enterClass(classId, className) {
+        currentActiveClassId = classId;
+        $('#current-class-name').text(className);
+
+        // 清空之前的搜索状态
+        $('#searchStudentInput').val('');
+        studentSearchKeyword = '';
+
+        // 隐藏班级列表，显示通讯录
+        const viewList = $('#view-class-list');
+        const viewDetail = $('#view-classmates');
+
+        viewList.removeClass('translate-x-0 opacity-100').addClass('-translate-x-full opacity-0');
+
+        setTimeout(() => {
+            viewList.addClass('hidden');
+            viewDetail.removeClass('hidden').removeClass('absolute top-0 left-0 w-full');
+
+            setTimeout(() => {
+                viewDetail.removeClass('translate-x-full opacity-0').addClass('translate-x-0 opacity-100');
+                // 动画完成后，自动拉取该班级的同学数据
+                fetchClassmates(1);
+            }, 50);
+        }, 300);
+    }
+
+    function backToClassList() {
+        const viewList = $('#view-class-list');
+        const viewDetail = $('#view-classmates');
+
+        viewDetail.removeClass('translate-x-0 opacity-100').addClass('translate-x-full opacity-0');
+
+        setTimeout(() => {
+            viewDetail.addClass('hidden absolute top-0 left-0 w-full');
+            viewList.removeClass('hidden');
+
+            setTimeout(() => {
+                viewList.removeClass('-translate-x-full opacity-0').addClass('translate-x-0 opacity-100');
+            }, 50);
+        }, 300);
+    }
+
+    // ================= 视图二：生成默认头像 =================
+    function generateDefaultAvatar(name) {
+        const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-indigo-500', 'bg-violet-500', 'bg-rose-500', 'bg-amber-500', 'bg-pink-500'];
+        const colorIndex = name ? name.length % colors.length : 0;
+        const bgColor = colors[colorIndex];
+        const initial = name ? name.charAt(0).toUpperCase() : '?';
+        return `<div class="w-10 h-10 rounded-full ${bgColor} text-white flex items-center justify-center text-lg font-bold shadow-inner shrink-0">${initial}</div>`;
+    }
+
+    // ================= 视图二：拉取并渲染同学列表 =================
+    function fetchClassmates(page = 1) {
+        classmatePage = page;
+        const tbody = $('#classmates-table-body');
+
+        $('#student-pagination-container').addClass('hidden');
+        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400"><i class="fas fa-spinner fa-spin text-2xl mb-3 text-blue-500"></i><p class="text-sm">正在拉取同学信息...</p></td></tr>`);
+
+        $.ajax({
+            url: '/lixiaoyue/api/myClassStudentGet/',
+            type: 'GET',
+            data: {
+                classId: currentActiveClassId, // 当前所在的班级ID
+                page: classmatePage,
+                size: studentPageSize,
+                search: studentSearchKeyword   // 学号或姓名搜索
+            },
+            dataFilter: function(data) {
+                return data.replace(/:\s*(\d{16,})/g, ':"$1"');
+            },
+            success: function(res) {
+                if (res.code === 0 || res.code === 200 || res.status === 'success') {
+                    if (!res.data || !res.data.records || res.data.records.length === 0) {
+                        $('#classmates-count-badge').text('共 0 名同学');
+                        tbody.html(`<tr><td colspan="5" class="py-20 text-center text-slate-400">未找到符合条件的同学</td></tr>`);
+                    } else {
+                        $('#classmates-count-badge').text(`共 ${res.data.total || res.data.records.length} 名同学`);
+                        renderClassmateTable(res.data.records);
+                        renderStudentPagination(res.data);
+                    }
+                } else {
+                    tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500">加载失败：${res.msg || '未知业务错误'}</td></tr>`);
+                }
+            },
+            error: function() {
+                tbody.html(`<tr><td colspan="5" class="py-20 text-center text-red-500">网络异常，无法拉取同学数据</td></tr>`);
+            }
+        });
+    }
+
+    function renderClassmateTable(records) {
+        const tbody = $('#classmates-table-body');
+        let html = '';
+
+        records.forEach(item => {
+            const displayName = item.nickname || item.username || '未命名同学';
+            const avatarHtml = item.avatar ? `<img src="${item.avatar}" class="w-10 h-10 rounded-full object-cover border-2 border-slate-100 shadow-sm shrink-0">` : generateDefaultAvatar(displayName);
+
+            // 安全处理可能为空的联系方式
+            const emailHtml = item.email ? `<a href="mailto:${item.email}" class="hover:text-blue-600 transition-colors">${item.email}</a>` : `<span class="text-slate-300">-</span>`;
+            const phoneHtml = item.phone ? `<a href="tel:${item.phone}" class="hover:text-emerald-600 transition-colors">${item.phone}</a>` : `<span class="text-slate-300">-</span>`;
+
+            html += `
+            <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        ${avatarHtml}
+                        <div>
+                            <div class="font-bold text-slate-800">${displayName}</div>
+                            <div class="text-xs text-slate-400 mt-0.5">@${item.username || 'user'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4"><span class="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded">${item.stuID || '-'}</span></td>
+                <td class="px-6 py-4"><span class="text-slate-600">${item.age ? item.age + ' 岁' : '-'}</span></td>
+                <td class="px-6 py-4 font-medium text-slate-600">${phoneHtml}</td>
+                <td class="px-6 py-4 font-medium text-slate-600">${emailHtml}</td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+
+    function renderStudentPagination(data) {
+        const container = $('#student-pagination-container');
+        if (data.pages <= 1 && data.current === 1) {
+            container.addClass('hidden');
+            return;
+        }
+        container.removeClass('hidden');
+        $('#student-current-page-num').text(data.current);
+        $('#student-total-pages-num').text(data.pages);
+
+        const btnPrevDisabled = data.current <= 1 ? 'disabled' : '';
+        const btnNextDisabled = data.current >= data.pages ? 'disabled' : '';
+
+        $('#student-pagination-buttons').html(`
+            <button onclick="fetchClassmates(${data.current - 1})" ${btnPrevDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">上一页</button>
+            <button onclick="fetchClassmates(${data.current + 1})" ${btnNextDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">下一页</button>
+        `);
+    }
+
+    // 监听搜索框
+    $('#search-student-form').on('submit', function(e) {
+        e.preventDefault();
+        studentSearchKeyword = $('#searchStudentInput').val().trim();
+        fetchClassmates(1);
+    });
+
+    // 页面加载完毕执行首屏数据拉取
+    $(document).ready(function() {
+        fetchMyClasses(1);
+    });
+</script>
+
+<style>
+    /* 防止视图切换时页面抖动 */
+    .overflow-hidden { overflow-x: hidden; }
+    
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+</style>
+{% endblock %}

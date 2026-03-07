@@ -1,0 +1,242 @@
+{% extends 'interfaces/interface_base.html' %} 
+{% load static %}
+
+{% block title %}我的班级 | AI职造师{% endblock %}
+
+{% block page_title %}我的班级{% endblock %}
+
+{% block main-content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in-up">
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                <i class="fas fa-address-book text-lg"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">班级通讯录</h2>
+                <div class="text-xs text-slate-500 mt-0.5" id="total-count-badge">
+                    正在加载...
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <form id="search-form" class="relative w-full sm:w-80">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                    <i class="fas fa-search text-slate-400"></i>
+                </div>
+                <input type="text" id="searchInput" placeholder="搜索同学姓名或学号..."
+                       class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm placeholder-slate-400">
+            </form>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto min-h-[400px]">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3.5 font-medium">同学信息</th>
+                        <th class="px-6 py-3.5 font-medium">学号</th>
+                        <th class="px-6 py-3.5 font-medium">年龄</th>
+                        <th class="px-6 py-3.5 font-medium">联系电话</th>
+                        <th class="px-6 py-3.5 font-medium">电子邮箱</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600" id="classmates-table-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <div id="loading-state" class="py-20 text-center text-slate-400 hidden">
+            <i class="fas fa-circle-notch fa-spin text-4xl mb-4 text-blue-500"></i>
+            <p class="font-medium">正在拉取班级成员...</p>
+        </div>
+        <div id="empty-state" class="py-20 text-center text-slate-400 hidden">
+            <i class="fas fa-user-slash text-4xl mb-3 text-slate-200"></i>
+            <p class="text-sm">未找到匹配的同学信息</p>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white hidden" id="pagination-container">
+            <span class="text-sm text-slate-500">
+                第 <span class="font-medium text-slate-800" id="current-page-num">1</span> 页，共 <span id="total-pages-num">1</span> 页
+            </span>
+            <div class="flex items-center gap-2" id="pagination-buttons">
+                </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let currentPage = 1;
+    const pageSize = 10;
+    let currentSearchKeyword = '';
+
+    // =============== 假数据 (严格对齐你的响应参数) ===============
+    const mockData = {
+        "code": 0,
+        "data": {
+            "current": 1,
+            "pages": 1,
+            "total": 5,
+            "records": [
+                { "id": 1, "username": "zhangsan", "nickname": "张三", "stuID": "2024001", "age": 20, "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Felix", "email": "zhangsan@edu.cn", "phone": "13800138001" },
+                { "id": 2, "username": "lisi", "nickname": "李四", "stuID": "2024002", "age": 21, "avatar": "", "email": "lisi@edu.cn", "phone": "13900139002" },
+                { "id": 3, "username": "wangwu", "nickname": "王五", "stuID": "2024003", "age": 19, "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Aneka", "email": "", "phone": "13700137003" },
+                { "id": 4, "username": "zhaoliu", "nickname": "赵六", "stuID": "2024004", "age": 22, "avatar": "", "email": "zhaoliu@edu.cn", "phone": "" },
+                { "id": 5, "username": "sunqi", "nickname": "孙七", "stuID": "2024005", "age": 20, "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Mimi", "email": "sunqi@edu.cn", "phone": "13600136005" }
+            ]
+        },
+        "msg": "success"
+    };
+
+    // ================= 生成默认文字头像 (适配表格的小尺寸) =================
+    function generateDefaultAvatar(name) {
+        const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-indigo-500', 'bg-violet-500', 'bg-rose-500', 'bg-amber-500', 'bg-pink-500'];
+        const colorIndex = name ? name.length % colors.length : 0;
+        const bgColor = colors[colorIndex];
+        const initial = name ? name.charAt(0).toUpperCase() : '?';
+
+        return `<div class="w-10 h-10 rounded-full ${bgColor} text-white flex items-center justify-center text-lg font-bold shadow-inner shrink-0">
+                    ${initial}
+                </div>`;
+    }
+
+    // ================= 数据拉取与渲染 =================
+    function fetchClassmates(page = 1) {
+        currentPage = page;
+        const tbody = $('#classmates-table-body');
+
+        tbody.empty();
+        $('#loading-state').removeClass('hidden');
+        $('#empty-state').addClass('hidden');
+        $('#pagination-container').addClass('hidden');
+
+        // 构建请求 Payload
+        const requestPayload = {
+            pageNumber: currentPage,
+            pageSize: pageSize,
+            searchKeyword: currentSearchKeyword || null
+        };
+
+        // 模拟网络请求
+        setTimeout(() => {
+            $('#loading-state').addClass('hidden');
+            let res = JSON.parse(JSON.stringify(mockData));
+
+            // 简单前端假搜索
+            if (currentSearchKeyword !== '') {
+                res.data.records = res.data.records.filter(r =>
+                    (r.nickname && r.nickname.includes(currentSearchKeyword)) ||
+                    (r.stuID && r.stuID.includes(currentSearchKeyword))
+                );
+                res.data.total = res.data.records.length;
+            }
+
+            res.data.current = currentPage;
+
+            if (res.code === 0) {
+                if (!res.data.records || res.data.records.length === 0) {
+                    $('#empty-state').removeClass('hidden');
+                    $('#total-count-badge').text('共 0 名同学');
+                } else {
+                    renderTable(res.data.records);
+                    renderPagination(res.data);
+                    $('#total-count-badge').text(`共 ${res.data.total} 名同学`);
+                }
+            }
+        }, 500);
+    }
+
+    function renderTable(records) {
+        const tbody = $('#classmates-table-body');
+        let html = '';
+
+        records.forEach(item => {
+            const displayName = item.nickname || item.username || '未命名同学';
+
+            // 处理头像
+            let avatarHtml = '';
+            if (item.avatar) {
+                avatarHtml = `<img src="${item.avatar}" alt="avatar" class="w-10 h-10 rounded-full object-cover border-2 border-slate-100 shadow-sm shrink-0">`;
+            } else {
+                avatarHtml = generateDefaultAvatar(displayName);
+            }
+
+            // 处理联系方式展示 (点击可直接发邮件/拨打电话)
+            const emailHtml = item.email
+                ? `<a href="mailto:${item.email}" class="hover:text-blue-600 transition-colors" title="发送邮件">${item.email}</a>`
+                : `<span class="text-slate-300">-</span>`;
+
+            const phoneHtml = item.phone
+                ? `<a href="tel:${item.phone}" class="hover:text-emerald-600 transition-colors" title="拨打电话">${item.phone}</a>`
+                : `<span class="text-slate-300">-</span>`;
+
+            html += `
+            <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        ${avatarHtml}
+                        <div>
+                            <div class="font-bold text-slate-800">${displayName}</div>
+                            <div class="text-xs text-slate-400 mt-0.5">@${item.username || 'user'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4">
+                    <span class="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded">${item.stuID || '-'}</span>
+                </td>
+                <td class="px-6 py-4">
+                    <span class="text-slate-600">${item.age ? item.age + ' 岁' : '-'}</span>
+                </td>
+                <td class="px-6 py-4 font-medium text-slate-600">
+                    ${phoneHtml}
+                </td>
+                <td class="px-6 py-4 font-medium text-slate-600">
+                    ${emailHtml}
+                </td>
+            </tr>`;
+        });
+
+        tbody.html(html);
+    }
+
+    function renderPagination(data) {
+        const container = $('#pagination-container');
+        if (data.pages <= 1) {
+            container.addClass('hidden');
+            return;
+        }
+        container.removeClass('hidden');
+        $('#current-page-num').text(data.current);
+        $('#total-pages-num').text(data.pages);
+
+        const btnPrevDisabled = data.current <= 1 ? 'disabled' : '';
+        const btnNextDisabled = data.current >= data.pages ? 'disabled' : '';
+
+        $('#pagination-buttons').html(`
+            <button onclick="fetchClassmates(${data.current - 1})" ${btnPrevDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">上一页</button>
+            <button onclick="fetchClassmates(${data.current + 1})" ${btnNextDisabled} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors shadow-sm">下一页</button>
+        `);
+    }
+
+    $('#search-form').on('submit', function(e) {
+        e.preventDefault();
+        currentSearchKeyword = $('#searchInput').val().trim();
+        fetchClassmates(1); 
+    });
+
+    $(document).ready(function() {
+        fetchClassmates(1);
+    });
+</script>
+
+<style>
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+</style>
+{% endblock %}
